@@ -1,868 +1,790 @@
-<!-- src\views\owner\Settings.vue -->
 <template>
   <div class="settings-layout">
-     <OwnerSidebar />
-     <div class="content-wrapper">
-       <OwnerNavbar />
-       <div class="main-content">
-       <div class="settings-header">
-         <h1>Shop Settings</h1>
-         <p class="subtitle">Manage your shop's contact information</p>
-       </div>
- 
-       <div class="settings-card" v-if="contactInfo">
-         <div class="card-header">
-           <h2>Contact Information</h2>
-           <button @click="editContact" class="edit-btn">
-             <i class="fas fa-edit"></i> 
-             <span class="btn-text">Edit</span>
-           </button>
-         </div>
- 
-         <div class="info-display" v-if="!editMode">
-           <div class="info-row">
-             <span class="info-label">Shop Name:</span>
-             <span class="info-value">{{ contactInfo.shop_name }}</span>
-           </div>
-           <div class="info-row">
-             <span class="info-label">Description:</span>
-             <span class="info-value">{{ contactInfo.description || 'Not specified' }}</span>
-           </div>
-           <div class="info-row">
-             <span class="info-label">Address:</span>
-             <span class="info-value">{{ contactInfo.address }}</span>
-           </div>
-           <div class="info-row">
-             <span class="info-label">Phone Number:</span>
-             <span class="info-value">{{ contactInfo.phone_number }}</span>
-           </div>
-           <div class="info-row">
-             <span class="info-label">Email:</span>
-             <span class="info-value">{{ contactInfo.email }}</span>
-           </div>
-           <div class="info-row">
-             <span class="info-label">Business Hours:</span>
-             <span class="info-value">{{ contactInfo.business_hours }}</span>
-           </div>
-         </div>
- 
-         <div class="edit-form" v-else>
-           <div class="form-group floating">
-             <input v-model="editData.shop_name" type="text" id="shop_name" required />
-             <label for="shop_name">Shop Name *</label>
-           </div>
-           
-           <div class="form-group floating">
-             <textarea v-model="editData.description" id="description"></textarea>
-             <label for="description">Description</label>
-           </div>
-           
-           <div class="form-group floating">
-             <input v-model="editData.address" type="text" id="address" required />
-             <label for="address">Address *</label>
-           </div>
-           
-           <div class="form-group floating">
-             <input v-model="editData.phone_number" type="tel" id="phone_number" required />
-             <label for="phone_number">Phone Number *</label>
-           </div>
-           
-           <div class="form-group floating">
-             <input v-model="editData.email" type="email" id="email" required />
-             <label for="email">Email *</label>
-           </div>
-           
-           <div class="form-group floating">
-             <input v-model="editData.business_hours" type="text" id="business_hours" required />
-             <label for="business_hours">Business Hours *</label>
-           </div>
- 
-           <div class="form-actions">
-             <button @click="cancelEdit" class="cancel-btn">
-               <span>Cancel</span>
-             </button>
-             <button @click="saveChanges" class="save-btn">
-               <span>Save Changes</span>
-             </button>
-           </div>
-         </div>
-       </div>
- 
-       <div class="empty-state" v-else>
-         <div class="empty-content">
-           <img src="/contact.png" alt="No contact info" class="empty-icon" />
-           <h2>No Contact Information Set</h2>
-           <p>Add your shop's contact details to help customers reach you</p>
-           <button @click="initializeContactInfo" class="primary-btn">
-             <i class="fas fa-plus"></i> 
-             <span>Add Contact Information</span>
-           </button>
-         </div>
-       </div>
-     </div>
-   </div>  </div>
- 
- </template>
- 
- <script>
- import axios from 'axios';
- import OwnerSidebar from '@/components/owner/OwnerSidebar.vue';
- import OwnerNavbar from '@/components/owner/OwnerNavbar.vue';
- import Swal from 'sweetalert2';
- 
- export default {
-   components: { 
-     OwnerSidebar,
-     OwnerNavbar 
-   },
-   data() {
-     return {
-       contactInfo: null,
-       editMode: false,
-       editData: {
-         shop_name: '',
-         description: '',
-         address: '',
-         phone_number: '',
-         email: '',
-         business_hours: ''
-       },
-       loading: true
-     };
-   },
-   async created() {
-     await this.fetchContactInfo();
-   },
-   methods: {
-     async fetchContactInfo() {
-       try {
-         const token = localStorage.getItem('authToken');
-         const response = await axios.get('http://localhost:3000/api/owner/contact-info', {
-           headers: { Authorization: `Bearer ${token}` }
-         });
-         this.contactInfo = response.data.data;
-       } catch (error) {
-         console.error('Error fetching contact info:', error);
-         if (error.response?.status === 401) {
-           this.$router.push('/login');
-         }
-       } finally {
-         this.loading = false;
-       }
-     },
- 
-     initializeContactInfo() {
-       this.editData = {
-         shop_name: '',
-         description: '',
-         address: '',
-         phone_number: '',
-         email: '',
-         business_hours: ''
-       };
-       this.editMode = true;
-       this.$nextTick(() => {
-         document.getElementById('shop_name')?.focus();
-       });
-     },
- 
-     editContact() {
-       this.editData = { ...this.contactInfo };
-       this.editMode = true;
-     },
- 
-     cancelEdit() {
-       this.editMode = false;
-     },
- 
-     async saveChanges() {
-       // Validate required fields
-       if (!this.editData.shop_name || !this.editData.address || 
-           !this.editData.phone_number || !this.editData.email || 
-           !this.editData.business_hours) {
-         Swal.fire('Error', 'Please fill in all required fields', 'error');
-         return;
-       }
- 
-       // Validate email format
-       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-       if (!emailRegex.test(this.editData.email)) {
-         Swal.fire('Error', 'Please enter a valid email address', 'error');
-         return;
-       }
- 
-       try {
-         const token = localStorage.getItem('authToken');
-         const response = await axios.post('http://localhost:3000/api/owner/contact-info', this.editData, {
-           headers: { Authorization: `Bearer ${token}` }
-         });
- 
-         this.editMode = false;
-         await this.fetchContactInfo();
- 
-         Swal.fire({
-           toast: true,
-           position: 'top-end',
-           title: 'Contact information saved successfully!',
-           showConfirmButton: false,
-           timer: 3000,
-           timerProgressBar: true,
-           didOpen: (toast) => {
-             toast.style.background = '#28a745';
-             toast.style.color = '#fff';
-           },
-         });
-       } catch (error) {
-         console.error('Error saving contact info:', error);
-         Swal.fire('Error', 'Failed to save contact information', 'error');
-       }
-     }
-   }
- };
- </script>
- 
- <style scoped>
- /* Base Styles */
- .settings-layout {
-   display: flex;
-   min-height: 100vh;
- }
- 
- .content-wrapper {
-   flex: 1;
-   display: flex;
-   flex-direction: column;
-   margin-left: 250px;
-   transition: margin-left 0.3s ease;
- }
- 
- .main-content {
-   flex: 1;
-   padding: 2rem;
-   background: #f8f9fa;
-   padding-top: 90px;
-   max-width: 100%;
-   overflow-x: hidden;
- }
- 
- .settings-header {
-   margin-bottom: 2rem;
- }
- 
- .settings-header h1 {
-   font-size: clamp(1.25rem, 4vw, 1.6rem);
-   color: var(--primary);
-   margin: 0 0 0.5rem 0;
- }
- 
- .settings-header .subtitle {
-   color: #718096;
-   margin: 0;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
- }
- 
- .settings-card {
-   background: white;
-   border-radius: 12px;
-   padding: 2rem;
-   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-   max-width: 100%;
-   overflow-x: hidden;
- }
- 
- .card-header {
-   display: flex;
-   justify-content: space-between;
-   align-items: center;
-   margin-bottom: 1.5rem;
-   border-bottom: 1px solid #e2e8f0;
-   padding-bottom: 1rem;
-   flex-wrap: wrap;
-   gap: 1rem;
- }
- 
- .card-header h2 {
-   font-size: clamp(1.1rem, 3vw, 1.3rem);
-   color: var(--primary);
-   margin: 0;
-   flex-shrink: 0;
- }
- 
- .edit-btn {
-   background: #e2e8f0;
-   color: #2d3748;
-   border: none;
-   padding: 0.5rem 1rem;
-   border-radius: 6px;
-   font-size: 0.9rem;
-   cursor: pointer;
-   display: inline-flex;
-   align-items: center;
-   gap: 0.5rem;
-   transition: all 0.3s ease;
-   white-space: nowrap;
-   min-width: fit-content;
- }
- 
- .edit-btn:hover {
-   background: #cbd5e0;
-   transform: translateY(-1px);
- }
- 
- .btn-text {
-   display: inline;
- }
- 
- /* Info Display */
- .info-display {
-   display: grid;
-   grid-template-columns: 1fr;
-   gap: 1rem;
- }
- 
- .info-row {
-   display: grid;
-   grid-template-columns: minmax(120px, 150px) 1fr;
-   gap: 1rem;
-   padding: 0.75rem 0;
-   border-bottom: 1px solid #f1f5f9;
-   word-break: break-word;
- }
- 
- .info-label {
-   font-weight: 500;
-   color: #4a5568;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
- }
- 
- .info-value {
-   color: #2d3748;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
-   word-break: break-all;
- }
- 
- /* Form Styles */
- .edit-form {
-   display: grid;
-   grid-template-columns: 1fr;
-   gap: 1.5rem;
- }
- 
- .form-group {
-   margin-bottom: 1rem;
- }
- 
- .form-group.floating {
-   position: relative;
-   margin-bottom: 1.5rem;
- }
- 
- .form-group.floating label {
-   position: absolute;
-   top: 1rem;
-   left: 1rem;
-   color: #718096;
-   background: white;
-   padding: 0 0.25rem;
-   transition: all 0.2s ease;
-   pointer-events: none;
-   transform-origin: left center;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
- }
- 
- .form-group.floating input,
- .form-group.floating textarea {
-   width: 100%;
-   padding: 1rem;
-   border: 1px solid #cbd5e0;
-   border-radius: 6px;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
-   transition: all 0.3s ease;
-   box-sizing: border-box;
-   background: white;
- }
- 
- .form-group.floating textarea {
-   min-height: 100px;
-   resize: vertical;
-   font-family: inherit;
- }
- 
- /* Floating label effect */
- .form-group.floating input:focus + label,
- .form-group.floating input:not(:placeholder-shown) + label,
- .form-group.floating textarea:focus + label,
- .form-group.floating textarea:not(:placeholder-shown) + label {
-   transform: translateY(-1.75rem) scale(0.85);
-   color: var(--primary);
-   background: white;
-   padding: 0 0.5rem;
- }
- 
- .form-group.floating input:focus,
- .form-group.floating textarea:focus {
-   border-color: var(--primary);
-   outline: none;
-   box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
- }
- 
- .form-group.floating label::after {
-   content: ' *';
-   color: #e53e3e;
-   display: inline;
- }
- 
- .form-group.floating textarea + label::after {
-   display: none;
- }
- 
- /* Form Actions */
- .form-actions {
-   display: flex;
-   justify-content: flex-end;
-   gap: 1rem;
-   margin-top: 1.5rem;
-   padding-top: 1.5rem;
-   border-top: 1px solid #e2e8f0;
-   flex-wrap: wrap;
- }
- 
- .cancel-btn,
- .save-btn {
-   padding: 0.75rem 1.5rem;
-   border-radius: 6px;
-   cursor: pointer;
-   font-weight: 500;
-   transition: all 0.3s ease;
-   border: none;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
-   min-width: 100px;
-   display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   white-space: nowrap;
- }
- 
- .cancel-btn {
-   background: #e2e8f0;
-   color: #4a5568;
- }
- 
- .cancel-btn:hover {
-   background: #cbd5e0;
-   transform: translateY(-1px);
- }
- 
- .save-btn {
-   background: var(--primary);
-   color: white;
- }
- 
- .save-btn:hover {
-   background: var(--primary-hover);
-   transform: translateY(-1px);
- }
- 
- /* Empty State */
- .empty-state {
-   display: flex;
-   justify-content: center;
-   align-items: center;
-   min-height: 400px;
-   padding: 2rem;
- }
- 
- .empty-content {
-   text-align: center;
-   max-width: 450px;
-   width: 100%;
- }
- 
- .empty-icon {
-   width: clamp(120px, 30vw, 180px);
-   height: clamp(120px, 30vw, 180px);
-   margin-bottom: 1.5rem;
-   opacity: 0.7;
-   object-fit: contain;
- }
- 
- .empty-state h2 {
-   font-size: clamp(1.2rem, 4vw, 1.5rem);
-   color: var(--primary);
-   margin-bottom: 0.5rem;
- }
- 
- .empty-state p {
-   color: #718096;
-   margin-bottom: 1.5rem;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
- }
- 
- .primary-btn {
-   background: var(--primary);
-   color: white;
-   border: none;
-   padding: 0.75rem 1.5rem;
-   border-radius: 8px;
-   cursor: pointer;
-   font-weight: 500;
-   transition: all 0.3s ease;
-   display: inline-flex;
-   align-items: center;
-   gap: 0.5rem;
-   font-size: clamp(0.875rem, 2.5vw, 1rem);
-   white-space: nowrap;
- }
- 
- .primary-btn:hover {
-   background: var(--primary-hover);
-   transform: translateY(-1px);
- }
- 
- /* Responsive Breakpoints */
- 
- /* Large Desktop (1200px+) */
- @media (min-width: 1200px) {
-   .main-content {
-     padding: 3rem;
-     padding-top: 110px;
-   }
-   
-   .settings-card {
-     padding: 3rem;
-   }
-   
-   .info-row {
-     grid-template-columns: 180px 1fr;
-   }
- }
- 
- /* Desktop (992px - 1199px) */
- @media (min-width: 992px) and (max-width: 1199px) {
-   .main-content {
-     padding: 2.5rem;
-     padding-top: 100px;
-   }
-   
-   .settings-card {
-     padding: 2.5rem;
-   }
- }
- 
- /* Tablet (768px - 991px) */
- @media (min-width: 768px) and (max-width: 991px) {
-   .content-wrapper {
-     margin-left: 0;
-   }
-   
-   .main-content {
-     padding: 2rem;
-     padding-top: 100px;
-   }
-   
-   .settings-card {
-     padding: 2rem;
-   }
-   
-   .card-header {
-     flex-direction: row;
-     justify-content: space-between;
-     align-items: center;
-   }
-   
-   .info-row {
-     grid-template-columns: 130px 1fr;
-     gap: 0.75rem;
-   }
-   
-   .form-actions {
-     justify-content: center;
-     gap: 1rem;
-   }
-   
-   .cancel-btn,
-   .save-btn {
-     flex: 1;
-     max-width: 150px;
-   }
- }
- 
- /* Small Tablet (576px - 767px) */
- @media (min-width: 576px) and (max-width: 767px) {
-   .content-wrapper {
-     margin-left: 0;
-   }
-   
-   .main-content {
-     padding: 1.5rem;
-     padding-top: 90px;
-   }
-   
-   .settings-card {
-     padding: 1.5rem;
-   }
-   
-   .card-header {
-     flex-direction: column;
-     align-items: stretch;
-     text-align: center;
-     gap: 1rem;
-   }
-   
-   .edit-btn {
-     align-self: center;
-     width: fit-content;
-   }
-   
-   .btn-text {
-     display: inline;
-   }
-   
-   .info-row {
-     grid-template-columns: 1fr;
-     gap: 0.25rem;
-     text-align: left;
-   }
-   
-   .info-label {
-     font-weight: 600;
-     margin-bottom: 0.25rem;
-   }
-   
-   .form-actions {
-     justify-content: center;
-     gap: 0.75rem;
-   }
-   
-   .cancel-btn,
-   .save-btn {
-     flex: 1;
-     min-width: 0;
-     padding: 0.75rem 1rem;
-   }
- }
- 
-/* Mobile (320px - 575px) - Updated */
-@media (max-width: 575px) {
-  .content-wrapper {
-    margin-left: 0;
-  }
-  
-  .main-content {
-    padding: 1rem;
-    padding-top: 80px;
-  }
-  
-  .settings-header {
-    text-align: center;
-    margin-bottom: 1.5rem;
-  }
-  
-  .settings-card {
-    padding: 1rem;
-    border-radius: 8px;
-    margin: 0; /* Remove any default margins */
-    width: 100%;
-    box-sizing: border-box;
-  }
-  
-  .card-header {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-  
-  .edit-btn {
-    width: 100%;
-    justify-content: center;
-    padding: 0.75rem;
-    font-size: 1rem; /* Prevent zoom on iOS */
-  }
-  
-  .btn-text {
-    display: inline;
-  }
-  
-  .info-row {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-    padding: 1rem 0;
-    text-align: left;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  
-  .info-label {
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-    color: var(--primary);
-  }
-  
-  .info-value {
-    padding-left: 0;
-    word-break: break-word;
-    overflow-wrap: break-word;
-  }
-  
-  .edit-form {
-    gap: 1rem;
-  }
-  
-  .form-group.floating {
-    margin-bottom: 1.25rem;
-  }
-  
-  .form-group.floating input,
-  .form-group.floating textarea {
-    padding: 1rem 0.75rem;
-    font-size: 16px; /* Prevents zoom on iOS */
-    width: 100%;
-    box-sizing: border-box;
-    border-radius: 8px;
-  }
-  
-  .form-group.floating textarea {
-    min-height: 80px;
-    resize: vertical;
-  }
-  
-  .form-group.floating label {
-    left: 0.75rem;
-    font-size: 1rem;
-  }
-  
-  .form-group.floating input:focus + label,
-  .form-group.floating input:not(:placeholder-shown) + label,
-  .form-group.floating textarea:focus + label,
-  .form-group.floating textarea:not(:placeholder-shown) + label {
-    transform: translateY(-1.75rem) scale(0.85);
-    background: white;
-    padding: 0 0.5rem;
-  }
-  
-  .form-actions {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 1rem;
-    padding-top: 1rem;
-  }
+    <OwnerSidebar />
+    <div class="content-wrapper">
+      <OwnerNavbar />
+      <div class="main-content">
+        <div class="settings-header">
+          <h1>Settings</h1>
+          <p class="subtitle">Manage your shop's settings 
+            <!-- and chatbot analytics -->
+          </p>
+        </div>
 
-  .cancel-btn,
-  .save-btn {
-    flex: 1;
-    padding: 1rem;
-    font-size: 1rem; /* Prevent zoom on iOS */
-    justify-content: center;
-    min-height: 44px; /* iOS touch target */
-    border-radius: 8px;
-  }
-  
-  .empty-state {
-    min-height: 300px;
-    padding: 1rem;
-  }
-  
-  .empty-content {
-    padding: 1rem;
-  }
-  
-  .primary-btn {
-    width: 100%;
-    justify-content: center;
-    padding: 1rem;
-    font-size: 1rem;
-    min-height: 44px;
-  }
-}
- 
- /* Extra Small Mobile (max-width: 320px) */
- @media (max-width: 320px) {
-  .main-content {
-    padding: 0.75rem;
-    padding-top: 80px;
-  }
-  
-  .settings-card {
-    padding: 0.75rem;
-  }
-  
-  .form-group.floating input,
-  .form-group.floating textarea {
-    padding: 0.875rem 0.5rem;
-    font-size: 16px;
-  }
-  
-  .form-group.floating label {
-    left: 0.5rem;
-    font-size: 0.9rem;
-  }
-  
-  .cancel-btn,
-  .save-btn {
-    padding: 0.875rem 0.5rem;
-    font-size: 0.9rem;
-  }
-}
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+          <button :class="['tab-btn', { active: activeTab === 'shop' }]" @click="activeTab = 'shop'">
+            <i class="fas fa-store"></i>
+            Shop Profile
+          </button>
+          <!-- <button :class="['tab-btn', { active: activeTab === 'analytics' }]" @click="activeTab = 'analytics'">
+            <i class="fas fa-chart-bar"></i>
+            Chatbot Analytics
+          </button> -->
+          <button :class="['tab-btn', { active: activeTab === 'about' }]" @click="activeTab = 'about'">
+            <i class="fas fa-info-circle"></i>
+            About Us
+          </button>
+          <button :class="['tab-btn', { active: activeTab === 'policies' }]" @click="activeTab = 'policies'">
+            <i class="fas fa-shield-alt"></i>
+            Privacy & Terms
+          </button>
+        </div>
 
- 
- /* Touch device optimizations */
- @media (hover: none) and (pointer: coarse) {
-   .edit-btn,
-   .cancel-btn,
-   .save-btn,
-   .primary-btn {
-     min-height: 44px; /* iOS touch target minimum */
-     padding: 0.75rem 1rem;
-   }
-   
-   .form-group.floating input,
-   .form-group.floating textarea {
-     min-height: 44px;
-     font-size: 16px; /* Prevents zoom on iOS Safari */
-   }
- }
- 
- /* High DPI displays */
- @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
-   .settings-card {
-     box-shadow: 0 1px 4px rgba(0,0,0,0.15);
-   }
- }
- 
- /* Landscape orientation on mobile */
- @media (max-width: 767px) and (orientation: landscape) {
-   .main-content {
-     padding-top: 70px;
-   }
-   
-   .empty-state {
-     min-height: 250px;
-   }
-   
-   .empty-icon {
-     width: 100px;
-     height: 100px;
-   }
- }
- 
- /* Print styles */
- @media print {
-   .edit-btn,
-   .form-actions,
-   .primary-btn {
-     display: none;
-   }
-   
-   .settings-card {
-     box-shadow: none;
-     border: 1px solid #ccc;
-   }
-   
-   .main-content {
-     padding: 1rem;
-     background: white;
-   }
- }
- </style>
+        <!-- Shop Settings Tab -->
+        <div v-show="activeTab === 'shop'" class="tab-content">
+          <div class="settings-card" v-if="contactInfo">
+            <div class="card-header">
+              <span class="info-label">Shop LOGO:</span>
+              <button @click="editContact" class="edit-btn">
+                <i class="fas fa-edit"></i>
+                <span class="btn-text">Edit</span>
+              </button>
+            </div>
+
+            <div class="info-display" v-if="!editMode">
+              <div class="logo-display" v-if="contactInfo.logo_url">
+                <img :src="getLogoUrl(contactInfo.logo_url)" alt="Shop Logo" class="shop-logo" />
+              </div>
+              <div class="info-row">
+                <span class="info-label">Shop Name:</span>
+                <span class="info-value">{{ contactInfo.shop_name }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Description:</span>
+                <span class="info-value">{{ contactInfo.description || 'Not specified' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Address:</span>
+                <span class="info-value">{{ contactInfo.address }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Phone Number:</span>
+                <span class="info-value">{{ contactInfo.phone_number }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">{{ contactInfo.email }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Business Hours:</span>
+                <span class="info-value">{{ contactInfo.business_hours }}</span>
+              </div>
+            </div>
+
+            <div class="edit-form" v-else>
+              <div class="form-group">
+                <label for="logo">Shop Logo</label>
+                <input type="file" id="logo" @change="handleLogoChange" accept="image/*" ref="logoInput" />
+                <div v-if="logoPreview" class="logo-preview">
+                  <img :src="logoPreview" alt="Logo Preview" />
+                </div>
+              </div>
+              <div class="form-group floating">
+                <input v-model="editData.shop_name" type="text" id="shop_name" required />
+                <label for="shop_name">Shop Name *</label>
+              </div>
+
+              <div class="form-group floating">
+                <textarea v-model="editData.description" id="description"></textarea>
+                <label for="description">Description</label>
+              </div>
+
+              <div class="form-group floating">
+                <input v-model="editData.address" type="text" id="address" required />
+                <label for="address">Address *</label>
+              </div>
+
+              <div class="form-group floating">
+                <input v-model="editData.phone_number" type="tel" id="phone_number" required />
+                <label for="phone_number">Phone Number *</label>
+              </div>
+
+              <div class="form-group floating">
+                <input v-model="editData.email" type="email" id="email" required />
+                <label for="email">Email *</label>
+              </div>
+
+              <div class="form-group floating">
+                <input v-model="editData.business_hours" type="text" id="business_hours" required />
+                <label for="business_hours">Business Hours *</label>
+              </div>
+
+              <div class="form-actions">
+                <button @click="cancelEdit" class="cancel-btn">
+                  <span>Cancel</span>
+                </button>
+                <button @click="saveChanges" class="save-btn">
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-state" v-else>
+            <div class="empty-content">
+              <img src="/contact.png" alt="No contact info" class="empty-icon" />
+              <h2>No Contact Information Set</h2>
+              <p>Add your shop's contact details to help customers reach you</p>
+              <button @click="initializeContactInfo" class="primary-btn">
+                <i class="fas fa-plus"></i>
+                <span>Add Contact Information</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chatbot Analytics Tab -->
+        <div v-show="activeTab === 'analytics'" class="tab-content">
+          <div class="analytics-dashboard">
+            <div class="dashboard-header">
+              <h2>Chatbot Analytics</h2>
+              <button @click="refreshAnalytics" :disabled="isLoadingAnalytics" class="refresh-btn">
+                <i class="fas fa-sync-alt" :class="{ spinning: isLoadingAnalytics }"></i>
+                Refresh
+              </button>
+            </div>
+
+            <div v-if="isLoadingAnalytics" class="loading-state">
+              <div class="spinner"></div>
+              <p>Loading analytics...</p>
+            </div>
+
+            <div v-else class="analytics-content">
+              <div class="summary-cards">
+                <div class="summary-card">
+                  <div class="card-icon"><i class="fa-solid fa-comment-dots"></i></div>
+                  <div class="card-info">
+                    <h3>{{ analytics.totalChats }}</h3>
+                    <p>Total Conversations</p>
+                  </div>
+                </div>
+                <div class="summary-card">
+                  <div class="card-icon"><i class="fa-solid fa-question"></i></div>
+                  <div class="card-info">
+                    <h3>{{ analytics.topQuestions.length }}</h3>
+                    <p>Question Categories</p>
+                  </div>
+                </div>
+                <div class="summary-card">
+                  <div class="card-icon"><i class="fa-solid fa-fire"></i></div>
+                  <div class="card-info">
+                    <h3>{{ topCategory }}</h3>
+                    <p>Most Popular Topic</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="top-questions-section">
+                <h3>Top Asked Questions by Category</h3>
+
+                <div v-if="analytics.totalChats === 0" class="no-data">
+                  <i class="fas fa-chart-line"></i>
+                  <p>No chat data available yet</p>
+                </div>
+
+                <div v-else class="analytics-list">
+                  <div v-for="(item, index) in analytics.topQuestions" :key="index" class="analytics-item">
+                    <div class="analytics-rank">{{ index + 1 }}</div>
+                    <div class="analytics-content">
+                      <div class="analytics-category">{{ item.category }}</div>
+                      <div class="analytics-bar-container">
+                        <div class="analytics-bar" :style="{ width: item.percentage + '%' }"></div>
+                      </div>
+                      <div class="analytics-stats">
+                        <span>{{ item.count }} questions</span>
+                        <span>{{ item.percentage }}%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- About Us Tab -->
+        <div v-show="activeTab === 'about'" class="tab-content">
+          <div class="settings-card" v-if="aboutUsInfo && !editModeAbout">
+            <div class="card-header">
+              <span class="info-label">About Our Shop</span>
+              <button @click="editAboutUs" class="edit-btn">
+                <i class="fas fa-edit"></i>
+                <span class="btn-text">Edit</span>
+              </button>
+            </div>
+
+            <div class="info-display">
+              <div class="info-row">
+                <span class="info-label">Description:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ aboutUsInfo.description || 'Not specified'
+                }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Our Story:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ aboutUsInfo.our_story || 'Not specified'
+                }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Our Mission:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ aboutUsInfo.mission || 'Not specified'
+                }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Our Vision:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ aboutUsInfo.vision || 'Not specified' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Our Values:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ aboutUsInfo.values || 'Not specified' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card" v-if="editModeAbout">
+            <div class="card-header">
+              <span class="info-label">Edit About Us</span>
+            </div>
+
+            <div class="edit-form">
+              <div class="form-group floating">
+    <textarea v-model="editDataAbout.description" id="description" rows="3"></textarea>
+    <label for="description">Description</label>
+  </div>
+              <div class="form-group floating">
+                <textarea v-model="editDataAbout.our_story" id="our_story" rows="4"></textarea>
+                <label for="our_story">Our Story</label>
+              </div>
+
+              <div class="form-group floating">
+                <textarea v-model="editDataAbout.mission" id="mission" rows="3"></textarea>
+                <label for="mission">Our Mission</label>
+              </div>
+
+              <div class="form-group floating">
+                <textarea v-model="editDataAbout.vision" id="vision" rows="3"></textarea>
+                <label for="vision">Our Vision</label>
+              </div>
+
+              <div class="form-group floating">
+                <textarea v-model="editDataAbout.values" id="values" rows="4"></textarea>
+                <label for="values">Our Values</label>
+              </div>
+
+              <div class="form-actions">
+                <button @click="cancelEditAbout" class="cancel-btn">
+                  <span>Cancel</span>
+                </button>
+                <button @click="saveAboutUs" class="save-btn">
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-state" v-if="!aboutUsInfo && !editModeAbout">
+            <div class="empty-content">
+              <img src="/contact.png" alt="No about us info" class="empty-icon" />
+              <h2>No About Us Information Set</h2>
+              <p>Share your shop's story, mission, and values with customers</p>
+              <button @click="initializeAboutUs" class="primary-btn">
+                <i class="fas fa-plus"></i>
+                <span>Add About Us Information</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Privacy & Terms Tab -->
+        <div v-show="activeTab === 'policies'" class="tab-content">
+          <div class="settings-card" v-if="policiesInfo && !editModePolicies">
+            <div class="card-header">
+              <span class="info-label">Privacy Policy & Terms of Service</span>
+              <button @click="editPolicies" class="edit-btn">
+                <i class="fas fa-edit"></i>
+                <span class="btn-text">Edit</span>
+              </button>
+            </div>
+
+            <div class="info-display">
+              <div class="info-row">
+                <span class="info-label">Privacy Policy:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ policiesInfo.privacy_policy || 'Not specified'
+                }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Terms of Service:</span>
+                <span class="info-value" style="white-space: pre-wrap;">{{ policiesInfo.terms_of_service || 'Not specified' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card" v-if="editModePolicies">
+            <div class="card-header">
+              <span class="info-label">Edit Privacy & Terms</span>
+            </div>
+
+            <div class="edit-form">
+              <div class="form-group floating">
+                <textarea v-model="editDataPolicies.privacy_policy" id="privacy_policy" rows="8"></textarea>
+                <label for="privacy_policy">Privacy Policy</label>
+              </div>
+
+              <div class="form-group floating">
+                <textarea v-model="editDataPolicies.terms_of_service" id="terms_of_service" rows="8"></textarea>
+                <label for="terms_of_service">Terms of Service</label>
+              </div>
+
+              <div class="form-actions">
+                <button @click="cancelEditPolicies" class="cancel-btn">
+                  <span>Cancel</span>
+                </button>
+                <button @click="savePolicies" class="save-btn">
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-state" v-if="!policiesInfo && !editModePolicies">
+            <div class="empty-content">
+              <img src="/contact.png" alt="No policies" class="empty-icon" />
+              <h2>No Privacy Policy & Terms Set</h2>
+              <p>Add your shop's privacy policy and terms of service</p>
+              <button @click="initializePolicies" class="primary-btn">
+                <i class="fas fa-plus"></i>
+                <span>Add Privacy & Terms</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import axios from 'axios';
+import OwnerSidebar from '@/components/owner/OwnerSidebar.vue';
+import OwnerNavbar from '@/components/owner/OwnerNavbar.vue';
+import Swal from 'sweetalert2';
+
+export default {
+  components: {
+    OwnerSidebar,
+    OwnerNavbar
+  },
+  data() {
+    return {
+      activeTab: 'shop',
+      contactInfo: null,
+      editMode: false,
+      editData: {
+        shop_name: '',
+        description: '',
+        address: '',
+        phone_number: '',
+        email: '',
+        business_hours: ''
+      },
+      logoFile: null,
+      logoPreview: null,
+      loading: true,
+      analytics: {
+        totalChats: 0,
+        topQuestions: []
+      },
+      isLoadingAnalytics: false,
+      // About Us data
+      aboutUsInfo: null,
+      editModeAbout: false,
+      editDataAbout: {
+        description: '',
+        our_story: '',
+        mission: '',
+        vision: '',
+        values: ''
+      },
+      policiesInfo: null,
+      editModePolicies: false,
+      editDataPolicies: {
+        privacy_policy: '',
+        terms_of_service: ''
+      }
+    };
+  },
+  computed: {
+    topCategory() {
+      if (this.analytics.topQuestions.length === 0) return 'N/A';
+      return this.analytics.topQuestions[0].category;
+    }
+  },
+  async created() {
+    console.log('Component created, fetching data...');
+    await this.fetchContactInfo();
+    await this.fetchAnalytics();
+    await this.fetchAboutUs();
+    await this.fetchPolicies();
+  },
+  methods: {
+    async fetchContactInfo() {
+      try {
+        const token = localStorage.getItem('authToken');
+        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/owner/contact-info`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        this.contactInfo = response.data.data;
+      } catch (error) {
+        console.error('Error fetching contact info:', error);
+        if (error.response?.status === 401) {
+          this.$router.push('/login');
+        }
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async fetchAnalytics() {
+      this.isLoadingAnalytics = true;
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/chatbot/analytics`);
+        if (response.data.success) {
+          this.analytics = {
+            totalChats: response.data.totalChats,
+            topQuestions: response.data.topQuestions
+          };
+        }
+      } catch (error) {
+        console.error('Failed to fetch analytics:', error);
+        Swal.fire('Error', 'Failed to load analytics', 'error');
+      } finally {
+        this.isLoadingAnalytics = false;
+      }
+    },
+
+    async fetchAboutUs() {
+      console.log('=== FETCH ABOUT US START ===');
+      try {
+        const token = localStorage.getItem('authToken');
+        console.log('Token:', token ? 'EXISTS' : 'MISSING');
+
+        const url = `${import.meta.env.VITE_API_BASE_URL}/owner/about-us`;
+        console.log('Fetching from URL:', url);
+
+        const response = await axios.get(url, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        console.log('Response status:', response.status);
+        console.log('Response data:', response.data);
+
+        this.aboutUsInfo = response.data.data;
+        console.log('About Us Info set to:', this.aboutUsInfo);
+
+      } catch (error) {
+        console.error('=== FETCH ABOUT US ERROR ===');
+        console.error('Error object:', error);
+        console.error('Error response:', error.response);
+        console.error('Error message:', error.message);
+
+        if (error.response) {
+          console.error('Error status:', error.response.status);
+          console.error('Error data:', error.response.data);
+        }
+
+        if (error.response?.status === 401) {
+          console.log('Unauthorized, redirecting to login');
+          this.$router.push('/login');
+        }
+      }
+      console.log('=== FETCH ABOUT US END ===');
+    },
+
+    initializeAboutUs() {
+      console.log('=== INITIALIZE ABOUT US ===');
+      this.editDataAbout = {
+        description: '',
+        our_story: '',
+        mission: '',
+        vision: '',
+        values: ''
+      };
+      this.editModeAbout = true;
+      console.log('Edit mode set to:', this.editModeAbout);
+      console.log('Edit data initialized:', this.editDataAbout);
+
+      this.$nextTick(() => {
+        const element = document.getElementById('our_story');
+        console.log('Focus element found:', element ? 'YES' : 'NO');
+        element?.focus();
+      });
+    },
+
+    editAboutUs() {
+      console.log('=== EDIT ABOUT US ===');
+      console.log('Current aboutUsInfo:', this.aboutUsInfo);
+      this.editDataAbout = { ...this.aboutUsInfo };
+      this.editModeAbout = true;
+      console.log('Edit mode set to:', this.editModeAbout);
+      console.log('Edit data:', this.editDataAbout);
+    },
+
+    cancelEditAbout() {
+      console.log('=== CANCEL EDIT ABOUT US ===');
+      this.editModeAbout = false;
+      console.log('Edit mode set to:', this.editModeAbout);
+    },
+
+    async saveAboutUs() {
+      console.log('=== SAVE ABOUT US START ===');
+      console.log('Data to save:', this.editDataAbout);
+
+      // Validation check
+      if (!this.editDataAbout.our_story && !this.editDataAbout.mission &&
+        !this.editDataAbout.vision && !this.editDataAbout.values) {
+        Swal.fire('Error', 'Please fill in at least one field', 'error');
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem('authToken');
+        console.log('Token:', token ? 'EXISTS' : 'MISSING');
+
+        const url = `${import.meta.env.VITE_API_BASE_URL}/owner/about-us`;
+        console.log('Posting to URL:', url);
+        console.log('Request payload:', this.editDataAbout);
+
+        const response = await axios.post(url, this.editDataAbout, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        console.log('Response status:', response.status);
+        console.log('Response data:', response.data);
+
+        this.editModeAbout = false;
+        console.log('Edit mode closed');
+
+        await this.fetchAboutUs();
+        console.log('Data refreshed');
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          title: 'About Us information saved successfully!',
+          icon: 'success',
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true
+        });
+
+        console.log('Success message shown');
+
+      } catch (error) {
+        console.error('=== SAVE ABOUT US ERROR ===');
+        console.error('Error object:', error);
+        console.error('Error response:', error.response);
+        console.error('Error message:', error.message);
+
+        if (error.response) {
+          console.error('Error status:', error.response.status);
+          console.error('Error data:', error.response.data);
+        }
+
+        Swal.fire('Error', error.response?.data?.message || 'Failed to save about us information', 'error');
+      }
+      console.log('=== SAVE ABOUT US END ===');
+    },
+    async fetchPolicies() {
+      try {
+        const token = localStorage.getItem('authToken');
+        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/owner/policies`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        this.policiesInfo = response.data.data;
+      } catch (error) {
+        console.error('Error fetching policies:', error);
+        if (error.response?.status === 401) {
+          this.$router.push('/login');
+        }
+      }
+    },
+
+    initializePolicies() {
+      this.editDataPolicies = {
+        privacy_policy: '',
+        terms_of_service: ''
+      };
+      this.editModePolicies = true;
+    },
+
+    editPolicies() {
+      this.editDataPolicies = { ...this.policiesInfo };
+      this.editModePolicies = true;
+    },
+
+    cancelEditPolicies() {
+      this.editModePolicies = false;
+    },
+
+    async savePolicies() {
+      if (!this.editDataPolicies.privacy_policy && !this.editDataPolicies.terms_of_service) {
+        Swal.fire('Error', 'Please fill in at least one field', 'error');
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem('authToken');
+        await axios.post(`${import.meta.env.VITE_API_BASE_URL}/owner/policies`,
+          this.editDataPolicies,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+
+        this.editModePolicies = false;
+        await this.fetchPolicies();
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          title: 'Privacy & Terms saved successfully!',
+          icon: 'success',
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true
+        });
+      } catch (error) {
+        console.error('Error saving policies:', error);
+        Swal.fire('Error', 'Failed to save privacy & terms', 'error');
+      }
+    },
+    async refreshAnalytics() {
+      await this.fetchAnalytics();
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        title: 'Analytics refreshed',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        didOpen: (toast) => {
+          toast.style.background = '#28a745';
+          toast.style.color = '#fff';
+        },
+      });
+    },
+
+    initializeContactInfo() {
+      this.editData = {
+        shop_name: '',
+        description: '',
+        address: '',
+        phone_number: '',
+        email: '',
+        business_hours: ''
+      };
+      this.editMode = true;
+      this.$nextTick(() => {
+        document.getElementById('shop_name')?.focus();
+      });
+    },
+
+    editContact() {
+      this.editData = { ...this.contactInfo };
+      this.editMode = true;
+    },
+
+    cancelEdit() {
+      this.editMode = false;
+    },
+
+    getLogoUrl(logoPath) {
+      if (!logoPath) return '';
+      if (logoPath.startsWith('http')) return logoPath;
+      const cleanPath = logoPath.replace(/^\/+/, '');
+      const fullUrl = `${import.meta.env.VITE_STATIC_URL}/${cleanPath}`;
+      return fullUrl;
+    },
+
+    handleLogoChange(event) {
+      const file = event.target.files[0];
+      if (file) {
+        this.logoFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          this.logoPreview = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    },
+
+    async saveChanges() {
+      if (!this.editData.shop_name || !this.editData.address ||
+        !this.editData.phone_number || !this.editData.email ||
+        !this.editData.business_hours) {
+        Swal.fire('Error', 'Please fill in all required fields', 'error');
+        return;
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(this.editData.email)) {
+        Swal.fire('Error', 'Please enter a valid email address', 'error');
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem('authToken');
+        const formData = new FormData();
+
+        formData.append('shop_name', this.editData.shop_name);
+        formData.append('description', this.editData.description || '');
+        formData.append('address', this.editData.address);
+        formData.append('phone_number', this.editData.phone_number);
+        formData.append('email', this.editData.email);
+        formData.append('business_hours', this.editData.business_hours);
+
+        if (this.logoFile) {
+          formData.append('logo', this.logoFile);
+        }
+
+        await axios.post(`${import.meta.env.VITE_API_BASE_URL}/owner/contact-info`, formData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'multipart/form-data'
+          }
+        });
+
+        this.editMode = false;
+        this.logoFile = null;
+        this.logoPreview = null;
+        await this.fetchContactInfo();
+
+        Swal.fire({
+          toast: true,
+          position: 'top-end',
+          title: 'Contact information saved successfully!',
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true,
+          didOpen: (toast) => {
+            toast.style.background = '#28a745';
+            toast.style.color = '#fff';
+          },
+        });
+      } catch (error) {
+        console.error('Error saving contact info:', error);
+        Swal.fire('Error', 'Failed to save contact information', 'error');
+      }
+    }
+  }
+};
+</script>
+
+<style scoped>@import "@/assets/css/owner/views/settings.css";</style>

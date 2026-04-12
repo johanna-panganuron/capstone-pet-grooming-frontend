@@ -1,0 +1,425 @@
+/* Hamburger Button - hidden on desktop */
+.hamburger {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 12px;
+    border-radius: 6px;
+    z-index: 1050;
+    cursor: pointer;
+    display: none;
+    transition: opacity 0.3s ease;
+}
+
+/* Close Button inside Sidebar - hidden on desktop */
+.close-btn {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: none;
+    padding: 5px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.close-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+    background-color: var(--primary);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 1rem;
+    height: 100vh;
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1020;
+    overflow-y: auto;
+    transition: transform 0.3s ease-in-out;
+}
+
+.sidebar-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    min-height: 60px;
+}
+
+.sidebar-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.sidebar-title {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: #fff;
+    white-space: nowrap;
+    margin: 0;
+    line-height: 1;
+    text-overflow: ellipsis;
+}
+
+.sidebar-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.2);
+    margin: 0.29rem 0 0.9rem 0;
+    width: 100%;
+}
+
+nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex-grow: 1;
+}
+
+.sidebar nav a,
+.logout-link {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.7rem 1rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #fff;
+    background: transparent;
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.sidebar nav a i,
+.logout-link i {
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.nav-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active-link,
+.logout-link:hover {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Admin Account Section */
+.admin-account {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem;
+    margin-top: auto;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.admin-account:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.admin-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.admin-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-name {
+    font-weight: 500;
+    font-size: 0.86rem;
+    color: white;
+}
+
+.admin-role {
+    font-size: 0.77rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* Overlay for Mobile */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 250;
+}
+
+/* Mobile-specific Styles */
+@media (max-width: 900px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease-in-out;
+        z-index: 1020;
+    }
+
+    .sidebar-open {
+        transform: translateX(0);
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .hamburger {
+        display: block;
+        z-index: 300;
+    }
+
+    .sidebar {
+        z-index: 300;
+    }
+
+    .close-btn {
+        display: block;
+    }
+}
+
+/* Tablet devices */
+@media (max-width: 1024px) and (min-width: 901px) {
+    .sidebar {
+        width: 220px;
+        min-width: 220px;
+    }
+
+    .sidebar-title {
+        font-size: 0.85rem;
+    }
+
+    .sidebar nav a,
+    .logout-link {
+        padding: 0.6rem 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    .admin-account {
+        padding: 0.8rem;
+    }
+
+    .admin-name {
+        font-size: 0.82rem;
+    }
+
+    .admin-role {
+        font-size: 0.73rem;
+    }
+}
+
+/* Medium mobile devices */
+@media (max-width: 768px) {
+    .hamburger {
+        top: 12px;
+        left: 12px;
+        padding: 8px 10px;
+    }
+
+    .sidebar-header {
+        min-height: 55px;
+    }
+}
+
+/* Small mobile devices */
+@media (max-width: 480px) {
+    .sidebar {
+        width: 100%;
+        max-width: 280px;
+        padding: 0.5rem 0.8rem 1rem;
+    }
+
+    .sidebar-header {
+        padding: 0 0.5rem;
+        min-height: 50px;
+    }
+
+    .sidebar-logo {
+        width: 35px;
+        height: 35px;
+    }
+
+    .sidebar-title {
+        font-size: 0.8rem;
+    }
+
+    .sidebar nav a,
+    .logout-link {
+        padding: 0.6rem 0.8rem;
+        font-size: 0.85rem;
+        gap: 0.7rem;
+    }
+
+    .hamburger {
+        top: 10px;
+        left: 10px;
+        padding: 7px 9px;
+        font-size: 0.9rem;
+    }
+
+    .close-btn {
+        font-size: 1.1rem;
+    }
+
+    .admin-account {
+        padding: 0.8rem;
+    }
+
+    .admin-avatar {
+        width: 35px;
+        height: 35px;
+    }
+
+    .admin-name {
+        font-size: 0.8rem;
+    }
+
+    .admin-role {
+        font-size: 0.7rem;
+    }
+}
+
+/* Extra small screens (Galaxy Fold, etc.) */
+@media (max-width: 360px) {
+    .sidebar {
+        max-width: 260px;
+        padding: 0.4rem 0.6rem 0.8rem;
+    }
+
+    .sidebar-header {
+        min-height: 45px;
+    }
+
+    .sidebar-logo {
+        width: 30px;
+        height: 30px;
+    }
+
+    .sidebar-title {
+        font-size: 0.75rem;
+    }
+
+    .sidebar nav a,
+    .logout-link {
+        padding: 0.5rem 0.7rem;
+        font-size: 0.8rem;
+        gap: 0.6rem;
+    }
+
+    .nav-text {
+        font-size: 0.8rem;
+    }
+
+    .hamburger {
+        top: 8px;
+        left: 8px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
+    }
+
+    .admin-account {
+        padding: 0.6rem 0.7rem;
+    }
+
+    .admin-avatar {
+        width: 30px;
+        height: 30px;
+    }
+
+    .admin-name {
+        font-size: 0.75rem;
+    }
+
+    .admin-role {
+        font-size: 0.65rem;
+    }
+}
+
+/* Landscape mode for mobile */
+@media (max-height: 500px) and (max-width: 900px) {
+    .sidebar {
+        overflow-y: auto;
+        padding-bottom: 1rem;
+    }
+
+    .sidebar-header {
+        min-height: 45px;
+        position: sticky;
+        top: 0;
+        background-color: #623669;
+        z-index: 10;
+        padding: 0.5rem 0;
+    }
+
+    .sidebar nav {
+        gap: 0.3rem;
+    }
+
+    .sidebar nav a,
+    .logout-link {
+        padding: 0.5rem 0.8rem;
+    }
+
+    .admin-account {
+        padding: 0.6rem 0.8rem;
+        position: sticky;
+        bottom: 0;
+        background-color: #623669;
+        margin-top: 0.5rem;
+    }
+}
+
+/* High-resolution devices */
+@media (min-resolution: 2dppx) {
+
+    .sidebar-logo,
+    .admin-avatar {
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
+    }
+}
+
+/* Reduced motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+
+    .sidebar,
+    .hamburger,
+    .close-btn,
+    .sidebar nav a,
+    .logout-link,
+    .admin-account {
+        transition: none;
+    }
+}

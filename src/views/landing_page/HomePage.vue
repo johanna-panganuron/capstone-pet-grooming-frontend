@@ -4,10 +4,15 @@
     <Navbar />
     <HeroSection id="home" />
     <AboutSection id="about" />
+    <GroomersSection id="groomers" />
     <ServicesSection id="services" />
     <GallerySection id="gallery" />
+    <ReviewsSection id="reviews" />
     <ContactSection id="contact" />
     <Footer />
+    
+    <!-- Chatbot Component -->
+    <Chatbot />
     
     <!-- Scroll to Top Button -->
     <transition name="fade">
@@ -30,9 +35,12 @@ import Navbar from '@/components/landing_page/Navbar.vue'
 import HeroSection from '@/components/landing_page/HeroSection.vue'
 import AboutSection from '@/components/landing_page/AboutSection.vue'
 import ServicesSection from '@/components/landing_page/ServicesSection.vue'
+import GroomersSection from '@/components/landing_page/GroomersSection.vue' 
 import GallerySection from '@/components/landing_page/GallerySection.vue'
+import ReviewsSection from '@/components/landing_page/ReviewsSection.vue'
 import ContactSection from '@/components/landing_page/ContactSection.vue'
 import Footer from '@/components/landing_page/Footer.vue'
+import Chatbot from '@/components/Chatbot.vue'
 
 export default {
   name: 'HomePage',
@@ -41,9 +49,12 @@ export default {
     HeroSection,
     AboutSection,
     ServicesSection,
+    GroomersSection, 
     GallerySection,
+    ReviewsSection,
     ContactSection,
-    Footer
+    Footer,
+    Chatbot
   },
   data() {
     return {
@@ -73,10 +84,10 @@ export default {
 <style scoped>
 .scroll-top-btn {
   position: fixed;
-  bottom: 30px;
+  bottom: 20px;
   right: 30px;
-  width: 50px;
-  height: 50px;
+  width: 58px;
+  height: 58px;
   background: var(--primary);
   color: white;
   border: none;
@@ -85,9 +96,9 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(98, 54, 105, 0.3);
+  box-shadow: 0 0px 12px rgba(255, 255, 255, 0.3);
   transition: all 0.3s ease;
-  z-index: 1000;
+  z-index: 500;
 }
 
 .scroll-top-btn:hover {
@@ -107,5 +118,24 @@ export default {
 
 .fade-enter-from, .fade-leave-to {
   opacity: 0;
+}
+
+/* Responsive alignment */
+@media (max-width: 768px) {
+  .scroll-top-btn {
+    bottom: 15px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+  }
+}
+
+@media (max-width: 480px) {
+  .scroll-top-btn {
+    bottom: 10px;
+    right: 15px;
+    width: 45px;
+    height: 45px;
+  }
 }
 </style>

@@ -1,4 +1,3 @@
-<!-- src/components/owner/AppointmentDetailsModal.vue -->
 <template>
     <div v-if="show" class="modal-overlay" @click="closeModal">
         <div class="modal-container" @click.stop>
@@ -343,8 +342,8 @@
                 <div class="detail-section"
                     v-if="appointment.has_images || appointment.before_image || appointment.after_image">
                     <div class="section-header">
-                        <i class="fas fa-images"></i>
-                        <h3>Before & After Photos</h3>
+                        <i class="fas fa-camera"></i>
+                        <h3>Grooming Photos</h3>
 
                     </div>
 
@@ -565,16 +564,16 @@
                     <i class="fas fa-times"></i> Close
                 </button>
                 <!-- Download Receipt button - only show for completed appointments -->
-    <button v-if="appointment.status === 'completed'" @click="downloadReceipt" class="receipt-btn">
-        <i class="fas fa-download"></i> Download Receipt
-    </button>
+                <button v-if="appointment.status === 'completed'" @click="downloadReceipt" class="receipt-btn">
+                    <i class="fas fa-download"></i> Download Receipt
+                </button>
                 <!-- Only show Assign Groomer button when status is 'confirmed' -->
                 <button v-if="canAssignGroomer && appointment.status === 'confirmed'" @click="assignGroomer"
                     class="assign-btn">
                     <i class="fas fa-user-plus"></i> {{ appointment.groomer_id ? 'Change Groomer' : 'Assign Groomer' }}
                 </button>
                 <button v-if="canAddService" @click="addService" class="service-btn">
-                    <i class="fas fa-plus"></i> Add Service
+                    <i class="fas fa-plus"></i> Service
                 </button>
             </div>
         </div>
@@ -659,9 +658,9 @@ export default {
     },
     mounted() {
         if (this.appointment) {
-            console.log('🔍 DEBUGGING: Appointment data on mount:', this.appointment);
-            console.log('🔍 DEBUGGING: Reschedule history on mount:', this.appointment.reschedule_history);
-            console.log('🔍 DEBUGGING: Reschedule history length:', this.appointment.reschedule_history?.length);
+            console.log('DEBUGGING: Appointment data on mount:', this.appointment);
+            console.log('DEBUGGING: Reschedule history on mount:', this.appointment.reschedule_history);
+            console.log('DEBUGGING: Reschedule history length:', this.appointment.reschedule_history?.length);
         }
     },
     watch: {
@@ -690,52 +689,52 @@ export default {
                 }
             },
             immediate: true,
-            deep: true // ✅ ADD DEEP WATCHING TO DETECT NESTED CHANGES
+            deep: true // DEEP WATCHING TO DETECT NESTED CHANGES
         }
     },
     methods: {
         downloadReceipt() {
-    if (!this.appointment || this.appointment.status !== 'completed') {
-        console.error('Cannot download receipt for non-completed appointment');
-        return;
-    }
-    
-    // Generate and download receipt
-    this.generateReceiptPDF();
-},
-
-async generateReceiptPDF() {
-    try {
-        const token = localStorage.getItem('authToken');
-        
-        // Call your backend endpoint to generate receipt
-        const response = await fetch(`http://localhost:3000/api/owner/appointments/${this.appointment.id}/receipt`, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
+            if (!this.appointment || this.appointment.status !== 'completed') {
+                console.error('Cannot download receipt for non-completed appointment');
+                return;
             }
-        });
-        
-        if (response.ok) {
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `receipt-${this.appointment.id}-${this.appointment.pet?.name || 'appointment'}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-        } else {
-            throw new Error('Failed to generate receipt');
-        }
-    } catch (error) {
-        console.error('Error downloading receipt:', error);
-        // You can add a toast notification here
-        alert('Error downloading receipt. Please try again.');
-    }
-},
+
+            // Generate and download receipt
+            this.generateReceiptPDF();
+        },
+
+        async generateReceiptPDF() {
+            try {
+                const token = localStorage.getItem('authToken');
+
+                // Call your backend endpoint to generate receipt
+                const response = await fetch(`http://localhost:3000/api/owner/appointments/${this.appointment.id}/receipt`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `receipt-${this.appointment.id}-${this.appointment.pet?.name || 'appointment'}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    throw new Error('Failed to generate receipt');
+                }
+            } catch (error) {
+                console.error('Error downloading receipt:', error);
+                // You can add a toast notification here
+                alert('Error downloading receipt. Please try again.');
+            }
+        },
 
         async fetchCompleteAppointmentDetails(appointmentId) {
             try {
@@ -760,7 +759,6 @@ async generateReceiptPDF() {
                     console.log('Complete appointment data received:', result.data);
 
                     if (result.data) {
-                        // Don't update the original appointment object - emit the updated data instead
                         this.$emit('appointment-updated', result.data);
                     }
                 } else {
@@ -770,15 +768,14 @@ async generateReceiptPDF() {
                 console.error('Error fetching complete appointment details:', error);
             }
         },
-        // ✅ ADD THIS METHOD TO FETCH RATING DATA
         async fetchRatingData(appointmentId) {
             try {
-                console.log('🌟 Fetching rating for appointment:', appointmentId);
+                console.log('Fetching rating for appointment:', appointmentId);
 
                 // Use localStorage instead of store
                 const token = localStorage.getItem('authToken');
                 if (!token) {
-                    console.error('❌ No auth token found in localStorage');
+                    console.error('No auth token found in localStorage');
                     return;
                 }
 
@@ -794,7 +791,7 @@ async generateReceiptPDF() {
 
                 if (response.ok) {
                     const result = await response.json();
-                    console.log('✅ Rating data received:', result.data);
+                    console.log('Rating data received:', result.data);
 
                     // Vue 3 compatible reactivity update
                     if (this.appointment) {
@@ -802,22 +799,22 @@ async generateReceiptPDF() {
                         this.appointment.rating_data = result.data;
                         this.appointment.has_rating = true;
 
-                        console.log('🎯 Updated appointment with rating data:', {
+                        console.log('Updated appointment with rating data:', {
                             has_rating: this.appointment.has_rating,
                             rating_data: this.appointment.rating_data
                         });
                     }
                 } else if (response.status === 404) {
-                    console.log('📝 No rating found for appointment:', appointmentId);
+                    console.log('No rating found for appointment:', appointmentId);
                     if (this.appointment) {
                         this.appointment.has_rating = false;
                         this.appointment.rating_data = null;
                     }
                 } else {
-                    console.error('❌ API Error:', response.status, response.statusText);
+                    console.error('API Error:', response.status, response.statusText);
                 }
             } catch (error) {
-                console.error('❌ Error fetching rating data:', error);
+                console.error('Error fetching rating data:', error);
             }
         },
         closeModal() {
@@ -920,7 +917,6 @@ async generateReceiptPDF() {
 
             return status;
         },
-        // In both parent and modal components, replace the formatTime method with this:
         formatTime(timeStr) {
             if (!timeStr) return 'Not set';
 
@@ -984,7 +980,7 @@ async generateReceiptPDF() {
         getPaymentStatusDisplay(appointment) {
             const status = this.formatPaymentStatus(appointment.payment_status || 'pending');
 
-            // Add refund information for CANCELLED appointments
+            // refund information for CANCELLED appointments
             if (appointment.status === 'cancelled' && appointment.refund_status) {
                 if (appointment.refund_status === 'refunded') {
                     return `${status} (Refunded)`;
@@ -1001,7 +997,7 @@ async generateReceiptPDF() {
         getPaymentStatusClass(appointment) {
             const baseClass = `payment-${appointment.payment_status || 'pending'}`;
 
-            // Add refund status class for CANCELLED appointments
+            // refund status class for CANCELLED appointments
             if (appointment.status === 'cancelled' && appointment.refund_status) {
                 if (appointment.refund_status === 'refunded') {
                     return `${baseClass} refunded`;
@@ -1029,14 +1025,14 @@ async generateReceiptPDF() {
         },
         hasAspectRatings() {
             if (!this.appointment?.rating_data) {
-                console.log('🔍 No rating data available for aspect ratings check');
+                console.log('No rating data available for aspect ratings check');
                 return false;
             }
 
             const { staff_rating, service_rating, cleanliness_rating, value_rating } = this.appointment.rating_data;
             const hasAspects = staff_rating > 0 || service_rating > 0 || cleanliness_rating > 0 || value_rating > 0;
 
-            console.log('🎯 Aspect ratings check:', {
+            console.log('Aspect ratings check:', {
                 staff_rating,
                 service_rating,
                 cleanliness_rating,
@@ -1050,36 +1046,47 @@ async generateReceiptPDF() {
             if (!imagePath) return '';
 
             try {
-                const filename = imagePath.split(/[\\/]/).pop();
+                let filename;
+
+                if (imagePath.includes('uploads/appointments/')) {
+                    filename = imagePath.split('uploads/appointments/')[1];
+                }
+                else if (imagePath.includes('/') || imagePath.includes('\\')) {
+                    filename = imagePath.split(/[\\/]/).pop();
+                }
+                else {
+                    filename = imagePath;
+                }
+
                 if (!filename) return '';
 
-                // Use the same endpoint as pet_owner component
+                // Use the public appointments route (same as pet_owner)
                 return `http://localhost:3000/api/appointments/images/${filename}`;
             } catch (error) {
-                console.error('Error processing image path:', imagePath, error);
+                console.error('Error processing image path:', error);
                 return '';
             }
         },
-      // In AppointmentDetails.vue methods
-formatDuration(minutes) {
-    if (!minutes) return 'Not recorded';
-    
-    // Convert to number if it's a string
-    const totalMinutes = typeof minutes === 'string' ? parseInt(minutes) : minutes;
-    
-    const hours = Math.floor(totalMinutes / 60);
-    const mins = totalMinutes % 60;
 
-    if (hours > 0 && mins > 0) {
-        return `${hours}h ${mins}m`;
-    } else if (hours > 0) {
-        return `${hours}h`;
-    } else if (mins > 0) {
-        return `${mins} minutes`;
-    } else {
-        return '0 minutes';
-    }
-},
+        formatDuration(minutes) {
+            if (!minutes) return 'Not recorded';
+
+            // Convert to number if it's a string
+            const totalMinutes = typeof minutes === 'string' ? parseInt(minutes) : minutes;
+
+            const hours = Math.floor(totalMinutes / 60);
+            const mins = totalMinutes % 60;
+
+            if (hours > 0 && mins > 0) {
+                return `${hours}h ${mins}m`;
+            } else if (hours > 0) {
+                return `${hours}h`;
+            } else if (mins > 0) {
+                return `${mins} minutes`;
+            } else {
+                return '0 minutes';
+            }
+        },
         formatPetSize(size) {
             if (!size) return 'Medium';
             const sizeMap = {
@@ -1204,1657 +1211,5 @@ formatDuration(minutes) {
 </script>
   
 <style scoped>
-/* Base Modal Styles */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1200;
-    padding: 1rem;
-}
-
-.modal-container {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 900px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-}
-
-/* Modal Header */
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.5rem;
-    border-bottom: 2px solid #f3f4f6;
-    background: var(--primary);
-    color: white;
-    border-radius: 16px 16px 0 0;
-}
-
-.modal-header h2 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 600;
-}
-
-.close-btn {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 1.5rem;
-    cursor: pointer;
-    padding: 0.5rem;
-    border-radius: 50%;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-}
-
-.close-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-}
-.receipt-btn {
-    background: #10b981;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 5px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    transition: background-color 0.2s;
-}
-
-.receipt-btn:hover {
-    background: #059669;
-}
-
-.receipt-btn i {
-    font-size: 14px;
-}
-/* Modal Body */
-.modal-body {
-    padding: 2rem;
-    max-height: calc(90vh - 180px);
-    overflow-y: auto;
-}
-
-/* Section Styles */
-.detail-section {
-    margin-bottom: 2.5rem;
-}
-
-.section-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 2px solid #f3f4f6;
-}
-
-.section-header i {
-    color: var(--primary);
-    font-size: 1.3rem;
-}
-
-.section-header h3 {
-    margin: 0;
-    color: var(--primary);
-    font-size: 1.3rem;
-    font-weight: 600;
-}
-
-/* Detail Grid */
-.detail-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-}
-
-.detail-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.detail-item label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.9rem;
-}
-
-.detail-item .value {
-    color: #6b7280;
-    font-size: 1rem;
-}
-
-/* Status Badges */
-.status-badge {
-    padding: 0.5rem 1rem;
-    border-radius: 25px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    align-self: flex-start;
-}
-
-
-.status-badge.pending {
-    background: #fff7ed;
-    color: #ea580c;
-}
-
-.status-badge.confirmed {
-    background: #dbeafe;
-    color: #1d4ed8;
-}
-
-.status-badge.waiting {
-    background: #fef3c7;
-    color: #d97706;
-}
-
-.status-badge.in_progress {
-    background: #d1fae5;
-    color: #047857;
-}
-
-.status-badge.completed {
-    background: #EADDF0;
-    color: #623669;
-}
-
-.status-badge.cancelled {
-    background: #fee2e2;
-    color: #dc2626;
-}
-
-.status-badge.no_show {
-    background: #fed7aa;
-    color: #ea580c;
-}
-
-.status-badge.payment-pending {
-    background: #fef3c7;
-    color: #d97706;
-}
-
-.status-badge.payment-paid {
-    background: #d1fae5;
-    color: #047857;
-}
-
-.status-badge.payment-failed {
-    background: #fee2e2;
-    color: #dc2626;
-}
-
-.status-badge.payment-cancelled {
-    background: #f3f4f6;
-    color: #6b7280;
-}
-
-.status-badge.payment-paid.not_refunded {
-    background: #ffedd5;
-    color: #ea580c;
-    border: 1px solid #fdba74;
-}
-
-.status-badge.payment-refunded {
-    background: #f0f9ff;
-    color: #0369a1;
-    /* border: 1px solid #bae6fd; */
-}
-
-/* Customer Info Card */
-.customer-info-card {
-    display: flex;
-    gap: 1.5rem;
-    padding: 1.5rem;
-    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-    border-radius: 12px;
-    border: 2px solid #e5e7eb;
-}
-
-.customer-avatar {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(107, 70, 193, 0.2);
-    flex-shrink: 0;
-}
-
-.customer-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.customer-placeholder {
-    width: 100%;
-    height: 100%;
-    background: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 2rem;
-}
-
-.customer-details {
-    flex: 1;
-}
-
-.customer-details h4 {
-    margin: 0 0 1rem 0;
-    font-size: 1.3rem;
-    color: var(--primary);
-    font-weight: 600;
-}
-
-.customer-info-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-}
-
-.customer-info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.customer-info-item label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.85rem;
-}
-
-.customer-info-item span {
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-/* Pet Info Card */
-.pet-info-card {
-    display: flex;
-    gap: 1.5rem;
-    padding: 1.5rem;
-    background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
-    border-radius: 12px;
-    border: 2px solid #d1fae5;
-}
-
-.pet-avatar {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-.pet-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.pet-placeholder {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #10b981, #059669);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 2rem;
-}
-
-.pet-details {
-    flex: 1;
-}
-
-.pet-details h4 {
-    margin: 0 0 1rem 0;
-    font-size: 1.3rem;
-    color: #065f46;
-    font-weight: 600;
-}
-
-.pet-info-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.pet-info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.pet-info-item label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.85rem;
-}
-
-.pet-info-item span {
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-.size-badge {
-    background: #10b981;
-    color: white !important;
-    padding: 0.25rem 0.9rem;
-    border-radius: 50px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    align-self: flex-start;
-}
-
-/* Before & After Images Styles */
-.images-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    margin-bottom: 1.5rem;
-}
-
-.image-group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.image-title {
-    margin: 0 0 1rem 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--primary);
-    text-align: center;
-}
-
-.image-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 300px;
-    aspect-ratio: 4/3;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-}
-
-.image-wrapper:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
-}
-
-.grooming-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    cursor: pointer;
-    transition: transform 0.3s ease;
-}
-
-.grooming-image:hover {
-    transform: scale(1.05);
-}
-
-.image-notes {
-    grid-column: 1 / -1;
-    padding: 1.5rem;
-    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
-    border-radius: 12px;
-    border-left: 4px solid var(--primary);
-    margin-top: 1rem;
-}
-
-.image-notes h4 {
-    margin: 0 0 0.75rem 0;
-    color: var(--primary);
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.image-notes p {
-    margin: 0;
-    color: #374151;
-    line-height: 1.5;
-    font-style: italic;
-}
-
-.loading-images {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 2rem;
-    color: #6b7280;
-    font-style: italic;
-}
-
-.loading-images i {
-    color: var(--primary);
-    font-size: 1.2rem;
-}
-
-.image-error {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 2rem;
-    background: #fef2f2;
-    color: #dc2626;
-    border-radius: 8px;
-    font-size: 0.9rem;
-}
-
-.image-error i {
-    font-size: 1.1rem;
-}
-
-/* Image Modal Styles */
-.image-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: 2rem;
-}
-
-.image-modal-container {
-    background: white;
-    border-radius: 16px;
-    max-width: 90vw;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 25px 75px rgba(0, 0, 0, 0.5);
-}
-
-.image-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 1.5rem;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.image-modal-header h3 {
-    margin: 0;
-    color: #374151;
-    font-size: 1.2rem;
-    font-weight: 600;
-}
-
-.image-modal-close {
-    background: none;
-    border: none;
-    font-size: 1.5rem;
-    color: #6b7280;
-    cursor: pointer;
-    padding: 0.5rem;
-    border-radius: 50%;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-}
-
-.image-modal-close:hover {
-    background: #f3f4f6;
-    color: #374151;
-}
-
-.image-modal-body {
-    padding: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f8fafc;
-}
-
-.modal-full-image {
-    max-width: 100%;
-    max-height: 70vh;
-    object-fit: contain;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-}
-
-/* Service Cards */
-.service-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-    margin-bottom: 1.5rem;
-}
-
-.primary-service {
-    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
-    border: 2px solid #bae6fd;
-}
-
-.service-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-}
-
-.service-header i {
-    color: #0284c7;
-}
-
-.service-header h4 {
-    margin: 0;
-    color: #0284c7;
-    font-size: 1.1rem;
-    font-weight: 600;
-}
-
-.service-details-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.service-detail-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.service-detail-item label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.85rem;
-}
-
-.service-name {
-    color: #0284c7;
-    font-weight: 600;
-    font-size: 1rem;
-}
-
-.service-category {
-    color: #0891b2;
-    font-size: 0.9rem;
-}
-
-.service-description {
-    margin-top: 1rem;
-}
-
-.service-description label {
-    font-weight: 600;
-    color: #374151;
-    margin-bottom: 0.5rem;
-    display: block;
-}
-
-.service-description p {
-    color: #6b7280;
-    line-height: 1.5;
-    margin: 0;
-}
-
-/* Additional Services */
-.additional-services-section {
-    margin-top: 1.5rem;
-}
-
-.additional-services-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-}
-
-.additional-services-header i {
-    color: #059669;
-}
-
-.additional-services-header h4 {
-    margin: 0;
-    color: #059669;
-    font-size: 1.1rem;
-    font-weight: 600;
-}
-
-.additional-services-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.service-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 1rem;
-    background: #ecfdf5;
-    border-radius: 8px;
-    border-left: 4px solid #10b981;
-}
-
-.service-info {
-    flex: 1;
-}
-
-.service-info .service-name {
-    font-weight: 600;
-    color: #374151;
-    margin-bottom: 0.5rem;
-}
-
-.service-info .service-category {
-    font-size: 0.8rem;
-    color: #10b981;
-    font-weight: 500;
-    margin-bottom: 0.25rem;
-}
-
-.service-info .service-description {
-    font-size: 0.9rem;
-    color: #6b7280;
-    line-height: 1.4;
-}
-
-.service-details {
-    text-align: right;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.service-price {
-    font-weight: 600;
-    color: #059669;
-    font-size: 1.1rem;
-}
-
-.service-payment {
-    font-size: 0.8rem;
-}
-
-.payment-method {
-    background: #f0f9ff;
-    color: #3b82f6;
-    padding: 0.25rem 0.5rem;
-    border-radius: 12px;
-    font-weight: 500;
-}
-
-.service-date {
-    font-size: 0.8rem;
-    color: #9ca3af;
-}
-
-.additional-services-total {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem;
-    background: #f3f4f6;
-    border-radius: 8px;
-    border-top: 2px solid #10b981;
-    margin-top: 1rem;
-    margin-bottom: 1rem;
-}
-
-.total-label {
-    font-weight: 600;
-    color: #374151;
-}
-
-.total-price {
-    font-weight: 600;
-    color: #059669;
-    font-size: 1.2rem;
-}
-
-/* Combined Summary */
-.combined-summary {
-    padding: 1rem;
-    background: #eff6ff;
-    border-radius: 8px;
-    border-left: 4px solid #3b82f6;
-}
-
-.summary-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.summary-header i {
-    color: #3b82f6;
-}
-
-.summary-header h4 {
-    margin: 0;
-    color: #3b82f6;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.combined-service-name {
-    color: #1e40af;
-    font-weight: 500;
-}
-
-/* Pricing Card */
-.pricing-card {
-    background: #f8fafc;
-    border-radius: 12px;
-    padding: 1.5rem;
-    border: 2px solid #e2e8f0;
-}
-
-.pricing-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-}
-
-.pricing-item.matted-fee {
-    color: #d97706;
-}
-
-.pricing-item.discount {
-    color: #059669;
-}
-
-.pricing-item.total {
-    border-top: 2px solid #cbd5e1;
-    margin-top: 0.5rem;
-    padding-top: 1rem;
-    font-weight: 600;
-    font-size: 1.1rem;
-}
-
-.pricing-label {
-    color: #374151;
-}
-
-.pricing-amount {
-    font-weight: 600;
-}
-
-.pricing-item.total .pricing-amount {
-    color: var(--primary);
-    font-size: 1.2rem;
-}
-
-.price-amount {
-    color: #059669;
-    font-weight: 600;
-    font-size: 1rem;
-}
-
-.fee-amount {
-    color: #d97706;
-    font-weight: 600;
-    font-size: 1rem;
-}
-
-.total-amount {
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 1.1rem;
-}
-
-/* Groomer Info Card */
-.groomer-info-card {
-    display: flex;
-    gap: 1.5rem;
-    padding: 1.5rem;
-    background: linear-gradient(135deg, #faf5ff, #f3e8ff);
-    border-radius: 12px;
-    border: 2px solid #e9d5ff;
-}
-
-.groomer-avatar {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-.groomer-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.groomer-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 2rem;
-}
-
-.groomer-details {
-    flex: 1;
-}
-
-.groomer-details h4 {
-    margin: 0 0 1rem 0;
-    font-size: 1.3rem;
-    color: var(--primary);
-    font-weight: 600;
-}
-
-.groomer-info-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-}
-
-.groomer-info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.groomer-info-item label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.85rem;
-}
-
-.groomer-info-item span {
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-.no-groomer-message {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 1rem;
-    background: #f3f4f6;
-    border-radius: 8px;
-    color: #6b7280;
-    font-style: italic;
-    font-size: 0.9rem;
-}
-
-/* Session Card */
-.session-card {
-    background: #f0fdf4;
-    border-radius: 12px;
-    padding: 1.5rem;
-    border: 2px solid #bbf7d0;
-}
-
-.session-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid #d1fae5;
-}
-
-.session-item:last-child {
-    border-bottom: none;
-}
-
-.session-item label {
-    font-weight: 600;
-    color: #374151;
-}
-
-/* Notes Content */
-.notes-content {
-    padding: 1rem;
-    background: #f0f9ff;
-    border-radius: 8px;
-    border-left: 4px solid #3b82f6;
-    color: #374151;
-    line-height: 1.5;
-    font-style: italic;
-    font-size: 0.85rem;
-}
-
-.internal-notes-content {
-    padding: 1rem;
-    background: #fef3c7;
-    border-radius: 8px;
-    border-left: 4px solid #f59e0b;
-    color: #92400e;
-    line-height: 1.5;
-    font-weight: 500;
-}
-
-/* History List */
-.history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.history-item {
-    padding: 1rem;
-    background: #f9fafb;
-    border-radius: 8px;
-    border-left: 4px solid #6b7280;
-}
-
-.history-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.5rem;
-}
-
-.history-action {
-    font-weight: 600;
-    color: #374151;
-}
-
-.history-date {
-    font-size: 0.8rem;
-    color: #9ca3af;
-}
-
-.history-details {
-    color: #6b7280;
-    margin-bottom: 0.5rem;
-    line-height: 1.4;
-}
-
-.history-user {
-    font-size: 0.8rem;
-    color: #9ca3af;
-    font-style: italic;
-}
-
-/* Reschedule History */
-.reschedule-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-}
-
-.reschedule-item {
-    padding: 1.5rem;
-    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
-    border-radius: 12px;
-    border: 2px solid #bae6fd;
-    border-left: 4px solid #0284c7;
-}
-
-.reschedule-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid #bae6fd;
-}
-
-.reschedule-info {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.reschedule-info i {
-    color: #0284c7;
-    font-size: 1rem;
-}
-
-.reschedule-title {
-    font-weight: 600;
-    color: #0284c7;
-    font-size: 1.1rem;
-}
-
-.reschedule-date {
-    font-size: 0.9rem;
-    color: #64748b;
-    font-style: italic;
-}
-
-.reschedule-details {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.schedule-change {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    padding: 1rem;
-    background: white;
-    border-radius: 8px;
-    border: 1px solid #e2e8f0;
-}
-
-.old-schedule,
-.new-schedule {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.old-schedule label,
-.new-schedule label {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.85rem;
-    margin-bottom: 0.25rem;
-}
-
-.schedule-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
-.date-info {
-    color: #1f2937;
-    font-weight: 500;
-    font-size: 0.95rem;
-}
-
-.time-info {
-    color: #059669;
-    font-weight: 600;
-    font-size: 0.9rem;
-}
-
-.arrow-separator {
-    display: flex;
-    align-items: center;
-    color: #6b7280;
-    font-size: 1.2rem;
-    padding: 0 0.5rem;
-}
-
-.reschedule-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    background: #f8fafc;
-    border-radius: 6px;
-}
-
-.reschedule-by,
-.reschedule-reason {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-}
-
-.reschedule-by i,
-.reschedule-reason i {
-    color: #6b7280;
-    font-size: 0.8rem;
-    margin-top: 0.1rem;
-    flex-shrink: 0;
-}
-
-.reschedule-by span,
-.reschedule-reason span {
-    color: #374151;
-    line-height: 1.4;
-}
-
-/* Modal Footer */
-.modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 1rem;
-    padding: 1.5rem 1rem;
-    border-top: 2px solid #f3f4f6;
-    background: #f9fafb;
-    border-radius: 0 0 16px 16px;
-}
-
-.secondary-btn {
-    padding: 0.75rem 1.5rem;
-    border: 1px solid #d1d5db;
-    background: white;
-    color: #374151;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.secondary-btn:hover {
-    border-color: #9ca3af;
-    background: #f9fafb;
-}
-
-.assign-btn {
-    padding: 0.75rem 1.5rem;
-    background: #f5f0f7;
-    color: #4a2a52;
-    border: 1px solid #d9c3dd;
-    transition: all 0.2s ease;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.assign-btn:hover {
-    background: #e8d4eb;
-    color: #4a2a52;
-    border-color: #c19bc7;
-}
-
-.service-btn {
-    padding: 0.75rem 1.5rem;
-    background: #ecfeff;
-    color: #155e75;
-    border: 1px solid #a5f3fc;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.service-btn:hover {
-    background: #cffafe;
-    color: #155e75;
-    border-color: #67e8f9;
-}
-
-/* Rating Display Styles */
-.rating-display-card {
-    background: linear-gradient(135deg, #fef7e0, #fef3c7);
-    border: 2px solid #f59e0b;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-}
-
-.rating-overview {
-    text-align: center;
-    margin-bottom: 1.5rem;
-}
-
-.main-rating {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.rating-stars {
-    display: flex;
-    gap: 0.25rem;
-    font-size: 1.8rem;
-}
-
-.rating-stars .fa-star {
-    color: #d1d5db;
-    transition: color 0.2s ease;
-}
-
-.rating-stars .fa-star.filled {
-    color: #fbbf24;
-}
-
-.rating-number {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #f59e0b;
-}
-
-.rating-date {
-    font-size: 0.85rem;
-    color: #6b7280;
-    font-style: italic;
-}
-
-/* Aspect Ratings */
-.aspect-ratings {
-    margin-bottom: 1.5rem;
-}
-
-.aspect-ratings h4 {
-    margin: 0 0 1rem 0;
-    color: #f59e0b;
-    font-size: 1rem;
-    font-weight: 600;
-    text-align: center;
-}
-
-.aspects-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-}
-
-.aspect-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.aspect-item label {
-    font-size: 0.9rem;
-    color: #374151;
-    font-weight: 500;
-}
-
-.aspect-stars {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.aspect-stars .fa-star {
-    color: #d1d5db;
-    font-size: 0.9rem;
-}
-
-.aspect-stars .fa-star.filled {
-    color: #fbbf24;
-}
-
-.aspect-score {
-    font-size: 0.8rem;
-    color: #6b7280;
-    font-weight: 500;
-}
-
-/* Review Display */
-.review-display h4 {
-    margin: 0 0 1rem 0;
-    color: #f59e0b;
-    font-size: 1rem;
-    font-weight: 600;
-    text-align: center;
-}
-
-.review-content {
-    position: relative;
-    background: white;
-    border-radius: 8px;
-    padding: 1.5rem;
-    border-left: 4px solid #fbbf24;
-}
-
-.review-content .fa-quote-left,
-.review-content .fa-quote-right {
-    color: #fbbf24;
-    font-size: 1.2rem;
-    opacity: 0.6;
-}
-
-.review-content .fa-quote-left {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-}
-
-.review-content .fa-quote-right {
-    position: absolute;
-    bottom: 0.5rem;
-    right: 0.5rem;
-}
-
-.review-content p {
-    margin: 0;
-    color: #374151;
-    line-height: 1.5;
-    font-style: italic;
-    padding: 0 1rem;
-}
-
-/* Cancellation Card Styles */
-.cancellation-card {
-    background: linear-gradient(135deg, #fef2f2, #fee2e2);
-    border: 2px solid #fecaca;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-top: 1rem;
-}
-
-.cancellation-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 2px solid #fecaca;
-}
-
-.cancellation-header i {
-    color: #dc2626;
-    font-size: 1.5rem;
-}
-
-.cancellation-header h4 {
-    margin: 0;
-    color: #dc2626;
-    font-size: 1.2rem;
-    font-weight: 600;
-}
-
-.cancellation-details {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.cancellation-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    padding: 0.75rem;
-    background: rgba(255, 255, 255, 0.7);
-    border-radius: 8px;
-    border-left: 3px solid #dc2626;
-}
-
-.cancellation-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 120px;
-    flex-shrink: 0;
-}
-
-.cancellation-label i {
-    color: #dc2626;
-    font-size: 1rem;
-    width: 16px;
-}
-
-.cancellation-label span {
-    font-weight: 600;
-    color: #374151;
-    font-size: 0.9rem;
-}
-
-.cancellation-value {
-    color: #6b7280;
-    line-height: 1.4;
-    flex: 1;
-}
-
-/* Role Badges */
-.role-badge {
-    padding: 0.4rem 0.8rem;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.role-badge.role-owner {
-    background: #7c3aed;
-    color: white;
-}
-
-.role-badge.role-staff {
-    background: #0ea5e9;
-    color: white;
-}
-
-.role-badge.role-pet_owner,
-.role-badge.role-customer {
-    background: #059669;
-    color: white;
-}
-
-/* Mobile Responsive */
-@media (max-width: 768px) {
-    .modal-overlay {
-        padding: 0.5rem;
-    }
-
-    .modal-container {
-        max-height: 95vh;
-        max-width: 100%;
-    }
-
-    .modal-header {
-        padding: 1rem 1.5rem;
-    }
-
-    .modal-header h2 {
-        font-size: 1.2rem;
-    }
-
-    .modal-body {
-        padding: 1rem;
-    }
-
-    .detail-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .service-details-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .customer-info-card,
-    .pet-info-card,
-    .groomer-info-card {
-        flex-direction: column;
-        gap: 1rem;
-        padding: 1rem;
-    }
-
-    .customer-avatar,
-    .pet-avatar,
-    .groomer-avatar {
-        width: 60px;
-        height: 60px;
-        align-self: center;
-    }
-
-    .customer-details h4,
-    .pet-details h4,
-    .groomer-details h4 {
-        font-size: 1.2rem;
-        text-align: center;
-    }
-
-    .customer-info-grid,
-    .pet-info-grid,
-    .groomer-info-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .service-item {
-        flex-direction: column;
-        gap: 0.75rem;
-    }
-
-    .service-details {
-        text-align: left;
-    }
-
-    .additional-services-total {
-        flex-direction: column;
-        gap: 0.5rem;
-        text-align: center;
-    }
-
-    .modal-footer {
-        padding: 1rem 1.5rem;
-        flex-direction: column-reverse;
-        gap: 0.75rem;
-    }
-
-    .secondary-btn,
-    .assign-btn,
-    .service-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 0.875rem;
-    }
-
-    /* Mobile responsive for images */
-    .images-container {
-        padding: 1rem;
-    }
-
-    .image-comparison {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
-
-    .image-separator {
-        order: 2;
-        transform: rotate(90deg);
-    }
-
-    .after-section {
-        order: 3;
-    }
-
-    .image-wrapper {
-        width: 200px;
-        height: 200px;
-    }
-
-    .image-modal-overlay {
-        padding: 1rem;
-    }
-
-    .modal-full-image {
-        max-height: 60vh;
-    }
-}
-
-@media (max-width: 480px) {
-    .modal-overlay {
-        padding: 0.25rem;
-    }
-
-    .modal-header {
-        padding: 0.75rem 1rem;
-    }
-
-    .modal-header h2 {
-        font-size: 1.1rem;
-    }
-
-    .modal-body {
-        padding: 0.75rem;
-    }
-
-    .section-header {
-        gap: 0.5rem;
-    }
-
-    .section-header h3 {
-        font-size: 1.1rem;
-    }
-
-    .customer-info-card,
-    .pet-info-card,
-    .groomer-info-card {
-        padding: 0.75rem;
-    }
-
-    .customer-avatar,
-    .pet-avatar,
-    .groomer-avatar {
-        width: 50px;
-        height: 50px;
-    }
-
-    .customer-details h4,
-    .pet-details h4,
-    .groomer-details h4 {
-        font-size: 1.1rem;
-    }
-
-    .service-item {
-        padding: 0.75rem;
-    }
-
-    .modal-footer {
-        padding: 0.75rem 1rem;
-    }
-
-    /* Small mobile responsive for images */
-    .image-wrapper {
-        width: 150px;
-        height: 150px;
-    }
-
-    .arrow-circle {
-        width: 40px;
-        height: 40px;
-        font-size: 1rem;
-    }
-
-    .images-container {
-        padding: 0.75rem;
-    }
-
-    .image-modal-overlay {
-        padding: 0.5rem;
-    }
-
-    .modal-full-image {
-        max-height: 50vh;
-    }
-}</style>
+@import "@/assets/css/owner/components/appointment-details.css";
+</style>

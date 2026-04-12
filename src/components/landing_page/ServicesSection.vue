@@ -20,47 +20,61 @@
         </div>
       </div>
 
-      
-<!-- Services Grid -->
-<div class="services-grid" v-if="filteredServices.length > 0">
-  <div
-    v-for="(service, index) in filteredServices"
-    :key="service.id"
-    class="service-card animate-on-scroll"
-    :data-animation="index % 2 === 0 ? 'slide-left' : 'slide-right'"
-    :data-delay="index * 100"
-    @click="openPricingModal(service)"
-  >
-    <div class="card-image">
-      <img :src="getImageUrl(service.image_url)" alt="Service image">
+
+      <!-- Services Grid or Loading State -->
+      <div v-if="!loading && filteredServices.length > 0" class="services-grid">
+        <div v-for="(service, index) in filteredServices" :key="service.id" class="service-card animate-on-scroll"
+          :data-animation="index % 2 === 0 ? 'slide-left' : 'slide-right'" :data-delay="index * 100"
+          @click="navigateToService(service)">
+          <!-- Badge -->
+          <div v-if="service.badge" class="service-badge" :class="getBadgeClass(service.badge)">
+            {{ service.badge }}
+          </div>
+          <div class="card-image">
+            <img :src="getImageUrl(service.image_url)" alt="Service image">
+          </div>
+          <div class="card-body">
+            <h3>{{ service.name }}</h3>
+            <!-- Star Rating -->
+  <div v-if="service.total_reviews > 0" class="service-rating">
+    <div class="stars">
+      <i v-for="star in 5" :key="star" 
+         class="fa-star" 
+         :class="star <= Math.round(service.average_rating) ? 'fas' : 'far'">
+      </i>
     </div>
-    <div class="card-body">
-      <h3>{{ service.name }}</h3>
-      <p class="description">{{ service.description }}</p>
-      <div class="price-range">₱{{ service.price_xs }} ~ ₱{{ service.price_xxl }}</div>
-      <div class="duration">
-        <i class="fas fa-clock"></i> {{ service.time_description }}
+    <span class="rating-text">{{ service.average_rating }} ({{ service.total_reviews }} reviews)</span>
+  </div>
+            <p class="description">{{ service.description }}</p>
+            <div class="price-range">₱{{ formatPrice(service.price_xs) }} ~ ₱{{ formatPrice(service.price_xxl) }}</div>
+            <div class="duration">
+              <i class="fas fa-clock"></i> {{ service.time_description }}
+            </div>
+            <div class="pricing-btn-container">
+              <button class="view-pricing-btn" @click.stop="openPricingModal(service)">
+                <i class="fas fa-tag"></i> Pricing Details
+              </button>
+              <button class="book-now-btn" @click.stop="handleBookNow(service)">
+                <i class="fa-solid fa-paw"></i> Book Now
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="pricing-btn-container">
-        <button
-          class="view-pricing-btn"
-          @click.stop="openPricingModal(service)"
-        >
-          View Pricing Details
+
+      <!-- Move this OUTSIDE the services-grid -->
+      <div class="show-all-container" v-if="hasMoreServices && filteredServices.length > 0">
+        <button @click="navigateToAllServices" class="show-all-btn">
+          View All Grooming Services
+          <i class="fas fa-arrow-right"></i>
         </button>
       </div>
-    </div>
-  </div>
-</div>
 
-<!-- Move this OUTSIDE the services-grid -->
-<div class="show-all-container" v-if="hasMoreServices && filteredServices.length > 0">
-  <button @click="navigateToAllServices" class="show-all-btn">
-    View All Grooming Services
-    <i class="fas fa-arrow-right"></i>
-  </button>
-</div>
-
+      <!-- Loading Spinner -->
+      <div v-else-if="loading || apiError" class="spinner-overlay">
+        <div class="spinner"></div>
+        <p>Loading services...</p>
+      </div>
 
       <!-- Empty state when no services found -->
       <div v-else class="empty-search-state animate-on-scroll" data-animation="fade-up">
@@ -83,33 +97,32 @@
             <i class="fas fa-times"></i>
           </button>
 
-          <!-- Updated Title with Styling -->
           <h3 class="pricing-title"><i class="fa-solid fa-paw"></i> {{ selectedService.name }} Pricing</h3>
 
           <div class="pricing-table">
             <div class="pricing-row">
               <span>Extra Small (XS)</span>
-              <span>₱{{ selectedService.price_xs }}</span>
+              <span>₱{{ formatPrice(selectedService.price_xs) }}</span>
             </div>
             <div class="pricing-row">
               <span>Small</span>
-              <span>₱{{ selectedService.price_small }}</span>
+              <span>₱{{ formatPrice(selectedService.price_small) }}</span>
             </div>
             <div class="pricing-row">
               <span>Medium</span>
-              <span>₱{{ selectedService.price_medium }}</span>
+              <span>₱{{ formatPrice(selectedService.price_medium) }}</span>
             </div>
             <div class="pricing-row">
               <span>Large</span>
-              <span>₱{{ selectedService.price_large }}</span>
+              <span>₱{{ formatPrice(selectedService.price_large) }}</span>
             </div>
             <div class="pricing-row">
               <span>Extra Large (XL)</span>
-              <span>₱{{ selectedService.price_xl }}</span>
+              <span>₱{{ formatPrice(selectedService.price_xl) }}</span>
             </div>
             <div class="pricing-row">
               <span>XXL</span>
-              <span>₱{{ selectedService.price_xxl }}</span>
+              <span>₱{{ formatPrice(selectedService.price_xxl) }}</span>
             </div>
           </div>
 
@@ -180,6 +193,7 @@ export default {
       selectedCategory: '',
       displayLimit: 6,
       loading: true,
+      apiError: false,
       showSizeGuide: false,
       showPricingModal: false,
       selectedService: {
@@ -221,7 +235,7 @@ export default {
     // Add new computed property
     hasMoreServices() {
       let filtered = this.services.filter(service => service.status === 'available');
-      
+
       if (this.searchQuery) {
         filtered = filtered.filter(service =>
           service.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
@@ -235,12 +249,12 @@ export default {
           service.category === this.selectedCategory
         );
       }
-      
+
       return filtered.length > this.displayLimit;
     }
   },
 
-  
+
   async created() {
     await this.fetchServices();
   },
@@ -256,9 +270,25 @@ export default {
     navigateToAllServices() {
       this.$router.push('/grooming-services');
     },
+    // Update the navigateToService method
+navigateToService(service) {
+  this.$router.push(`/services/${service.id}`);
+},
     getImageUrl(imagePath) {
       if (!imagePath) return '/default-service.jpg';
-      return imagePath.startsWith('http') ? imagePath : `http://localhost:3000${imagePath}`;
+
+      const apiBase =
+        window.location.hostname === 'localhost'
+          ? 'http://localhost:3000'
+          : 'http://10.179.192.60:3000'; // your local IP
+
+      return imagePath.startsWith('http')
+        ? imagePath
+        : `${apiBase}${imagePath}`;
+    },
+    getBadgeClass(badge) {
+      if (!badge) return '';
+      return badge.toLowerCase().replace(/\s+/g, '-');
     },
     openPricingModal(service) {
       // Create a copy of the service to avoid reactivity issues
@@ -274,47 +304,56 @@ export default {
       };
       this.showPricingModal = true;
     },
+    formatPrice(price) {
+      const num = Number(price);
+      if (isNaN(num)) return price;
+      return num.toLocaleString('en-PH', { maximumFractionDigits: 0 });
+    },
     async fetchServices() {
       try {
         this.loading = true;
-        const res = await axios.get('http://localhost:3000/api/services');
+        this.apiError = false;
+
+        const apiBase =
+          window.location.hostname === 'localhost'
+            ? 'http://localhost:3000'
+            : 'http://10.179.192.60:3000';
+
+        const res = await axios.get(`${apiBase}/api/services`);
         this.services = res.data.data || [];
+
+        // Debug: Check badges
+        console.log('Services with badges:', this.services.map(s => ({
+          id: s.id,
+          name: s.name,
+          badge: s.badge
+        })));
+
       } catch (error) {
         console.error("Fetch services error:", error);
-        this.services = [
-          {
-            id: 1,
-            name: 'Bath & Brush',
-            description: 'Complete bath with premium shampoo and conditioner followed by brushing.',
-            price_xs: 300,
-            price_small: 400,
-            price_medium: 500,
-            price_large: 600,
-            price_xl: 700,
-            price_xxl: 800,
-            time_description: '1-2 hours',
-            category: 'Basic Care',
-            status: 'available',
-            image_url: '/default-service.jpg'
-          },
-          {
-            id: 2,
-            name: 'Full Grooming Package',
-            description: 'Complete grooming service including bath, haircut, nail trimming, and ear cleaning.',
-            price_xs: 800,
-            price_small: 900,
-            price_medium: 1000,
-            price_large: 1100,
-            price_xl: 1200,
-            price_xxl: 1500,
-            time_description: '2-3 hours',
-            category: 'Premium',
-            status: 'available',
-            image_url: '/default-service.jpg'
-          }
-        ];
+        this.apiError = true;
+        this.services = [];
       } finally {
         this.loading = false;
+      }
+    },
+    handleBookNow(service) {
+      const isLoggedIn = !!localStorage.getItem('authToken'); // Adjust based on your auth system
+
+      if (isLoggedIn) {
+        this.$router.push({
+          path: '/book-appointment',
+          query: { serviceId: service.id }
+        });
+      } else {
+        this.$router.push({
+          path: '/login',
+          query: {
+            redirect: '/book-appointment',
+            serviceId: service.id,
+            message: 'Please log in to book a grooming appointment.'
+          }
+        });
       }
     },
     clearSearch() {
@@ -362,12 +401,11 @@ export default {
 
 <style scoped>
 .services {
-  padding: 50px 0;
+  padding: 30px 0;
   scroll-margin-top: 80px;
   background-color: var(--secondary);
 }
 
-/* Override global if needed */
 .section-title {
   margin-top: 0;
   margin-bottom: 2rem;
@@ -401,7 +439,8 @@ export default {
   transition: all 0.3s ease;
 }
 
-.search-input:focus {
+.search-input:focus,
+.search-input:hover {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
@@ -435,7 +474,8 @@ export default {
   transition: all 0.3s ease;
 }
 
-.category-select:focus {
+.category-select:focus,
+.category-select:hover {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
@@ -455,6 +495,8 @@ export default {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 .service-card:hover {
@@ -462,6 +504,77 @@ export default {
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
 }
 
+.service-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  padding: 0.3rem 0.8rem;
+  border-radius: 15px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  z-index: 2;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.service-badge.most-popular {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+}
+
+.service-badge.trending {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+}
+
+.service-badge.new {
+  background: linear-gradient(135deg, #27ae60, #2ecc71);
+}
+
+.service-badge.most-popular::before {
+  content: "\f005";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+
+.service-badge.trending::before {
+  content: "\f06d";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+
+.service-badge.new::before {
+  content: "\f0e7";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+.service-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.service-rating .stars {
+  display: flex;
+  gap: 2px;
+}
+
+.service-rating .stars i {
+  color: #ffc107;
+  font-size: 0.85rem;
+}
+
+.service-rating .stars i.far {
+  color: #ddd;
+}
+
+.service-rating .rating-text {
+  font-size: 0.85rem;
+  color: #666;
+}
 .card-image {
   height: 200px;
   overflow: hidden;
@@ -497,18 +610,33 @@ export default {
   font-weight: 600;
 }
 
+.card-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.card-body h3 {
+  margin: 0 0 0.8rem 0;
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
 .description {
   color: #666;
   font-size: 0.95rem;
   margin-bottom: 1.2rem;
   line-height: 1.5;
+  flex-grow: 1;
 }
 
 .price-range {
   font-weight: 600;
   color: var(--primary);
   font-size: 1.1rem;
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.5rem;
 }
 
 .duration {
@@ -517,11 +645,13 @@ export default {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .duration i {
   color: var(--primary);
 }
+
 /* Show All Button Styles */
 .show-all-container {
   display: flex;
@@ -534,9 +664,9 @@ export default {
   background: var(--primary);
   color: white;
   border: none;
-  padding: 1rem 2.5rem;
+  padding: 1rem 2rem;
   border-radius: 30px;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -559,6 +689,7 @@ export default {
 .show-all-btn:hover i {
   transform: translateX(5px);
 }
+
 /* Empty State Styles */
 .empty-search-state {
   display: flex;
@@ -643,48 +774,65 @@ export default {
   transition-delay: 0.2s;
 }
 
-/* Add these new styles */
-/* Add these styles to your existing CSS */
 .pricing-btn-container {
   display: flex;
   justify-content: center;
-  margin-top: 0.8rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0;
 }
 
+
 .view-pricing-btn {
+  flex: 1;
   background: none;
-  border: none;
+  border: 1px solid var(--primary);
   color: var(--primary);
-  /* text-decoration: underline; */
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.5rem;
+  border-radius: 50px;
   transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+  text-align: center;
 }
 
 .view-pricing-btn:hover {
-  color: var(--primary-hover);
-  text-decoration: underline;
-  /* background-color: rgba(107, 70, 193, 0.1); */
+  background-color: rgba(107, 70, 193, 0.1);
 }
 
-.view-pricing-btn i {
+.view-pricing-btn i,
+.book-now-btn i {
   font-size: 0.8rem;
 }
 
+.book-now-btn {
+  flex: 1;
+  background: var(--primary);
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.5rem;
+  border-radius: 50px;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.book-now-btn:hover {
+  background: var(--primary-hover);
+}
+
 .pricing-title {
-  background-color: #E7EC57;
-  color: #623669;
+  background: var(--primary);
+  border: none;
+  color: white;
   padding: 10px 20px;
   border-radius: 25px;
   text-align: center;
   /* margin-bottom: 1.5rem; */
   font-size: 1rem;
   display: inline-block;
+  font-weight: 500;
 }
 
 .size-guide-container {
@@ -693,7 +841,7 @@ export default {
 }
 
 .size-guide-link {
-  color: #623669;
+  color: var(--primary);
   text-decoration: none;
   font-size: 0.9rem;
   display: inline-flex;
@@ -717,7 +865,7 @@ export default {
 }
 
 .size-guide-title {
-  color: #623669;
+  color: var(--primary);
   text-align: center;
   margin-bottom: 1.5rem;
 }
@@ -737,6 +885,7 @@ export default {
 
 .size-table th {
   background-color: #f5f5f5;
+  color: var(--primary);
   font-weight: 600;
 }
 
@@ -805,6 +954,7 @@ export default {
 .pricing-table {
   margin-top: 1.5rem;
   width: 100%;
+  color: var(--primary);
 }
 
 .pricing-row {
@@ -826,6 +976,39 @@ export default {
 .pricing-row span:last-child {
   font-weight: 600;
   color: var(--primary);
+}
+
+.spinner-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 20px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-overlay p {
+  color: #666;
+  font-size: 1rem;
 }
 
 @keyframes fadeIn {
@@ -871,10 +1054,12 @@ export default {
     width: 100%;
     max-width: 300px;
   }
+
   .show-all-btn {
     padding: 0.9rem 2rem;
     font-size: 0.95rem;
   }
+
   .category-select {
     width: 100%;
     max-width: 300px;
@@ -927,5 +1112,4 @@ export default {
   .service-card:hover {
     transform: translateY(-4px);
   }
-}
-</style>
+}</style>

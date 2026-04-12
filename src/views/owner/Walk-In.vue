@@ -1,4 +1,3 @@
-<!-- src/views/owner/Walk-In.vue -->
 <template>
   <div class="walk-in-layout">
     <OwnerSidebar />
@@ -272,10 +271,10 @@
 
                     <!-- SECOND COMPLETED Status Buttons (receipt, details) -->
                     <template v-if="booking.status === 'completed' && booking.has_photos">
-                      <button @click="generateReceipt(booking.id)" class="action-btn receipt-btn">
+                      <!-- <button @click="generateReceipt(booking.id)" class="action-btn receipt-btn">
                         <i class="fas fa-receipt"></i>
                         <span class="btn-text">Receipt</span>
-                      </button>
+                      </button> -->
                       <button @click="viewDetails(booking)" class="action-btn details-btn">
                         <i class="fas fa-eye"></i>
                         <span class="btn-text">Details</span>
@@ -473,6 +472,12 @@
 
                   <!-- View-only actions for history -->
                   <div class="card-actions">
+                    <button v-if="booking.status === 'completed' && !booking.has_photos" 
+          @click="uploadPhotos(booking)" 
+          class="action-btn upload-btn">
+    <i class="fas fa-camera"></i>
+    <span class="btn-text">Upload</span>
+  </button>
                     <button @click="viewDetails(booking)" class="action-btn details-btn">
                       <i class="fas fa-eye"></i>
                       <span class="btn-text">View Details</span>
@@ -669,38 +674,45 @@ export default {
       }
     },
     setupMidnightReset() {
-        // Get current time in Philippine Time (UTC+8)
-        const now = new Date();
-        const phTime = new Date(now.getTime() + (8 * 60 * 60 * 1000)); // Convert to PH Time (UTC+8)
-        
-        // Calculate next midnight in PH Time
-        const midnightPH = new Date(phTime);
-        midnightPH.setHours(24, 0, 0, 0); // Next midnight in PH Time
-        
-        // Convert back to local time for setTimeout
-        const midnightLocal = new Date(midnightPH.getTime() - (8 * 60 * 60 * 1000));
-        const msUntilMidnightPH = midnightLocal.getTime() - now.getTime();
+    // Get Philippine Time (UTC+8)
+    const now = new Date();
+    
+    // Get next midnight in Philippine Time
+    const phOffset = 8 * 60; // Philippines is UTC+8
+    const localOffset = now.getTimezoneOffset(); // Local timezone offset in minutes
+    const totalOffset = (phOffset + localOffset) * 60 * 1000; // Convert to milliseconds
+    
+    // Calculate next midnight in PH Time
+    const nowPH = new Date(now.getTime() + totalOffset);
+    const midnightPH = new Date(nowPH);
+    midnightPH.setHours(24, 0, 0, 0);
+    
+    // Convert back to local time for setTimeout
+    const msUntilMidnightPH = midnightPH.getTime() - nowPH.getTime();
 
-        console.log('🕒 PH Time midnight reset scheduled:', midnightPH);
-        console.log('⏰ Milliseconds until PH midnight:', msUntilMidnightPH);
+    console.log('Current PH Time:', nowPH);
+    console.log('Next PH midnight:', midnightPH);
+    console.log('Milliseconds until PH midnight:', msUntilMidnightPH);
 
-        setTimeout(() => {
-            // Reset queue and clear today's bookings at PH midnight
+    setTimeout(() => {
+        // Reset queue at PH midnight
+        this.todaysBookings = [];
+        this.filteredBookings = [];
+        console.log('Queue reset for new day (PH Time)');
+
+        // Fetch new day's bookings
+        this.fetchTodaysBookings();
+
+        // Setup daily interval
+        setInterval(() => {
             this.todaysBookings = [];
             this.filteredBookings = [];
-            this.currentQueueNumber = 0;
-            console.log('🔄 Queue reset for new day (PH Time)');
+            this.fetchTodaysBookings();
+            console.log('Daily queue reset (PH Time)');
+        }, 24 * 60 * 60 * 1000);
 
-            // Setup daily interval for PH Time
-            setInterval(() => {
-                this.todaysBookings = [];
-                this.filteredBookings = [];
-                this.currentQueueNumber = 0;
-                console.log('🔄 Daily queue reset (PH Time)');
-            }, 24 * 60 * 60 * 1000); // 24 hours
-
-        }, msUntilMidnightPH);
-    },
+    }, msUntilMidnightPH);
+},
     async fetchYesterdayBookings() {
       try {
         const token = localStorage.getItem('authToken');
@@ -708,11 +720,11 @@ export default {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.yesterdayBookings = response.data.data || [];
-        this.filteredYesterdayBookings = [...this.yesterdayBookings]; // ADD THIS LINE
+        this.filteredYesterdayBookings = [...this.yesterdayBookings]; 
       } catch (error) {
         console.error('Error fetching yesterday bookings:', error);
         this.yesterdayBookings = [];
-        this.filteredYesterdayBookings = []; // ADD THIS LINE
+        this.filteredYesterdayBookings = []; 
       }
     },
 
@@ -723,7 +735,7 @@ export default {
           headers: { Authorization: `Bearer ${token}` }
         });
         this.historyBookings = response.data.data || [];
-        this.filteredHistoryBookings = [...this.historyBookings]; // ADD THIS LINE
+        this.filteredHistoryBookings = [...this.historyBookings]; 
       } catch (error) {
         console.error('Error fetching history bookings:', error);
         this.historyBookings = [];
@@ -950,8 +962,6 @@ export default {
       });
     },
 
-
-    // In Walk-InAddOnServices.vue, add this to fetchAvailableServices:
     async fetchAvailableServices() {
       try {
         const token = localStorage.getItem('authToken');
@@ -968,28 +978,28 @@ export default {
       }
     },
     async fetchDashboardStats() {
-      try {
-        const token = localStorage.getItem('authToken');
-        const response = await axios.get('http://localhost:3000/api/owner/walk-in/dashboard/stats', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+  try {
+    const token = localStorage.getItem('authToken');
+    const response = await axios.get('http://localhost:3000/api/owner/walk-in/dashboard/stats', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
 
-        const stats = response.data.data || {};
+    const stats = response.data.data || {};
 
-// Get all in-progress queue numbers
-const inProgressBookings = this.todaysBookings.filter(booking => 
-  booking.status === 'in_progress'
-);
+    // FIXED: Get queue numbers ONLY from in_progress bookings (not pending)
+    const inProgressBookings = this.todaysBookings.filter(booking => 
+      booking.status === 'in_progress'  // Only in-progress, not pending
+    );
 
-// Extract queue numbers and sort them
-this.currentQueueNumbers = inProgressBookings
-  .map(booking => booking.queue_number)
-  .sort((a, b) => a - b);
-  
-} catch (error) {
-console.error('Error fetching dashboard stats:', error);
-this.currentQueueNumbers = [];
-}
+    // Extract queue numbers and sort them
+    this.currentQueueNumbers = inProgressBookings
+      .map(booking => booking.queue_number)
+      .sort((a, b) => a - b);
+    
+  } catch (error) {
+    console.error('Error fetching dashboard stats:', error);
+    this.currentQueueNumbers = [];
+  }
 },
     async fetchAvailableGroomers() {
       try {
@@ -1144,22 +1154,34 @@ this.currentQueueNumbers = [];
     },
 
     async handlePhotosUploaded(data) {
-      try {
-        // Instead of refreshing a single booking, refresh all bookings
-        await this.fetchTodaysBookings();
-
-        // Show success message
-        // await Swal.fire({
-        //   icon: 'success',
-        //   title: 'Photos Uploaded!',
-        //   text: 'Grooming photos have been uploaded successfully.',
-        //   timer: 2000,
-        //   showConfirmButton: false
-        // });
-      } catch (error) {
-        console.error('Error refreshing bookings after photo upload:', error);
+  try {
+    // Find and update the specific booking in all arrays
+    const updateBookingPhotos = (booking) => {
+      if (booking.id === data.bookingId) {
+        booking.before_photo = data.beforePhoto;
+        booking.after_photo = data.afterPhoto;
+        booking.before_photo_url = `http://localhost:3000/${data.beforePhoto}`;
+        booking.after_photo_url = `http://localhost:3000/${data.afterPhoto}`;
+        booking.has_before_photo = true;
+        booking.has_after_photo = true;
+        booking.has_photos = true;
       }
-    },
+      return booking;
+    };
+
+    // Update in all booking arrays
+    this.todaysBookings = this.todaysBookings.map(updateBookingPhotos);
+    this.filteredBookings = this.filteredBookings.map(updateBookingPhotos);
+    this.historyBookings = this.historyBookings.map(updateBookingPhotos);
+    this.filteredHistoryBookings = this.filteredHistoryBookings.map(updateBookingPhotos);
+
+    // Optional: Refresh from server to ensure consistency
+    await this.fetchTodaysBookings();
+    await this.fetchHistoryBookings();
+  } catch (error) {
+    console.error('Error refreshing bookings after photo upload:', error);
+  }
+},
 
     getStatusColor(status) {
       const colors = {
@@ -1361,8 +1383,6 @@ this.currentQueueNumbers = [];
             this.filteredBookings[filteredIndex] = updatedBooking;
           }
 
-          // $forceUpdate is still available in Vue 3 but usually not needed
-          // this.$forceUpdate(); // Remove this line if not needed
         }
       } catch (error) {
         console.error('Error refreshing booking:', error);
@@ -1373,9 +1393,9 @@ this.currentQueueNumbers = [];
     // New Action Methods
     async addOnService(bookingId) {
       const booking = this.todaysBookings.find(b => b.id === bookingId);
-      console.log('🔍 Opening add-on modal for booking:', booking);
-      console.log('🔍 Booking services:', booking?.services);
-      console.log('🔍 Booking size:', booking?.size);
+      console.log('Opening add-on modal for booking:', booking);
+      console.log('Booking services:', booking?.services);
+      console.log('Booking size:', booking?.size);
 
       if (booking) {
         this.selectedBookingForAddOn = booking;
@@ -1537,1171 +1557,6 @@ this.currentQueueNumbers = [];
 };
 </script>
 
-// css of src\views\owner\Walk-In.vue
 <style scoped>
-.walk-in-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-.content-wrapper {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    margin-left: 250px;
-    transition: margin-left 0.3s ease;
-}
-
-.main-content {
-    flex: 1;
-    padding: 2rem;
-    background: #f8f9fa;
-    padding-top: 100px;
-    max-width: 100%;
-    overflow-x: hidden;
-}
-
-.walk-in-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.6rem;
-}
-
-.walk-in-header h1 {
-  font-size: 1.6rem;
-  color: var(--primary);
-  margin: 0;
-}
-
-.header-controls {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex: 1;
-  justify-content: flex-end;
-}
-
-
-
-.search-container {
-  position: relative;
-  min-width: 280px;
-}
-
-.search-container .search-icon {
-  position: absolute;
-  left: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #9ca3af;
-  font-size: 1rem;
-}
-
-.search-input {
-  width: 100%;
-  padding: 0.75rem 0.9rem 0.75rem 2.8rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  height: 45px;
-  transition: all 0.3s ease;
-  background: white;
-}
-
-.search-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
-  outline: none;
-}
-
-.filter-add-row {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.filter-container {
-  min-width: 150px;
-  flex-shrink: 0;
-}
-
-.filter-select {
-  padding: 0.6rem 2rem 0.6rem 1rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  background: white url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") no-repeat right 0.75rem center/16px 16px;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  cursor: pointer;
-  height: 45px;
-  min-width: 150px;
-  box-sizing: border-box;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.filter-select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
-  outline: none;
-}
-
-.add-walkin-btn {
-  background: var(--primary);
-  color: white;
-  border: none;
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition: all 0.3s ease;
-  height: 45px;
-  font-size: 0.9rem;
-}
-
-.add-walkin-btn:hover {
-  background: var(--primary-hover);
-}
-
-.add-walkin-btn i {
-  font-size: 1rem;
-}
-
-.dashboard-stats-container {
-  margin-top: 2rem;
-  border-radius: 16px;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 1.2rem;
-}
-
-.stat-card {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  transition: all 0.3s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-}
-
-.stat-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-}
-
-.cancel-walkins .stat-icon {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.in-session .stat-icon {
-  background: #d1fae5;
-  color: #047857;
-}
-
-.completed .stat-icon {
-  background: #EADDF0;
-  color: #623669;
-}
-
-.revenue .stat-icon {
-  background: #f0ead6;
-  color: #a39567;
-}
-
-.stat-number {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--primary);
-  margin: 0;
-  line-height: 1;
-}
-
-.stat-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #6b7280;
-  margin: 0.5rem 0 0.25rem 0;
-}
-
-.stat-subtitle {
-  font-size: 0.8rem;
-  color: #9ca3af;
-  margin: 0;
-}
-
-/* Queue Section */
-.walk-in-booking-id {
-  background: var(--primary);
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.queue-section {
-  margin-top: 1.5rem;
-}
-
-.queue-info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #d1fae5;
-  color: #047857;
-  padding: 0.75rem 1.28rem;
-  border-radius: 50px;
-}
-
-.queue-number {
-  background: #d1fae5;
-  color: #047857;
-  padding: 0.25rem 0.5rem;
-  border-radius: 50px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  display: inline-block;
-  width: fit-content;
-  text-align: center;
-  /* margin-top: 0.25rem; */
-}
-
-.queue-number1 {
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.queue-label {
-  font-size: 0.9rem;
-}
-
-.queue-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
-}
-
-.queue-card {
-  background: white;
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
-  border-left: 4px solid #e9ecef;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: fit-content;
-}
-
-.queue-card:hover {
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-  transform: translateY(-4px);
-}
-
-.queue-card.pending {
-  border-left-color: #facc15;
-}
-
-.queue-card.in_progress {
-  border-left-color: #10b981;
-}
-
-.queue-card.completed {
-  border-left-color: var(--primary);
-}
-
-.queue-card.cancelled {
-  border-left-color: #dc2626;
-  opacity: 0.8;
-}
-
-.status-badge.cancelled {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  /* Changed back to space-between */
-  align-items: center;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-
-.card-content {
-  flex: 1;
-  margin-bottom: 1rem;
-}
-
-.booking-header-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.booking-info h4 {
-  margin: 0 0 0.5rem 0;
-  color: var(--primary);
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.pet-service {
-  margin: 0.25rem 0 0.5rem 0;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.groomer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  color: #4a2a52;
-  padding: 0.5rem 0.75rem;
-  background: #f8f0fa;
-  border-radius: 6px;
-  border-left: 3px solid #623669;
-  margin-bottom: 0.5rem;
-}
-
-.time-slot {
-  display: block;
-  color: #047857;
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  font-style: italic;
-  text-align: center;
-}
-
-.special-notes {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  padding: 0.5rem;
-  background: #f8fafc;
-  border-radius: 6px;
-  border-left: 3px solid #3b82f6;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.special-notes i {
-  color: #3b82f6;
-  font-size: 0.8rem;
-  margin-top: 0.1rem;
-  flex-shrink: 0;
-}
-
-.special-notes span {
-  color: #374151;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  font-style: italic;
-  word-wrap: break-word;
-  word-break: break-word;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  flex: 1;
-  min-width: 0;
-}
-
-.status-badge {
-  padding: 0.375rem 0.75rem;
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  min-height: 28px;
-  display: flex;
-  align-items: center;
-}
-
-.status-badge.pending {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.status-badge.in_progress {
-  background: #d1fae5;
-  color: #047857;
-}
-
-.status-badge.completed {
-  background: #EADDF0;
-  color: #623669;
-}
-
-.change-groomer-btn {
-  background: #f5f0f7;
-  color: #4a2a52;
-  border: 1px solid #d9c3dd;
-  transition: all 0.2s ease;
-}
-
-.change-groomer-btn:hover {
-  background: #e8d4eb;
-  color: #4a2a52;
-  border-color: #c19bc7;
-}
-
-.start-btn {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  transition: all 0.2s ease;
-}
-
-.start-btn:hover {
-  background: #d1fae5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-
-.complete-btn {
-  background: #d1fae5;
-  color: #047857;
-}
-
-.complete-btn:hover {
-  background: #a7f3d0;
-  color: #047857;
-}
-
-.details-btn {
-  background: var(--primary);
-  color: white;
-}
-
-.details-btn:hover {
-  background: var(--primary-hover);
-  transform: translateY(-1px);
-}
-
-.upload-btn {
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border: 1px solid #f59e0b;
-  color: #ea580c;
-}
-
-.upload-btn:hover {
-  background: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
-  border-color: #d97706;
-  color: #c2410c;
-  transform: translateY(-1px);
-}
-
-/* Update card-actions grid for different status states */
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: auto;
-}
-
-/* Single button takes full width */
-.card-actions:has(.action-btn:only-child) {
-  display: block;
-}
-
-.card-actions:has(.action-btn:only-child) .action-btn {
-  width: 100%;
-}
-
-/* Two buttons split evenly */
-.card-actions:has(.action-btn:nth-child(2):last-child) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-/* Three buttons in one row */
-.card-actions:has(.action-btn:nth-child(3):last-child) {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.5rem;
-}
-
-/* Four buttons in 2x2 grid */
-.card-actions:has(.action-btn:nth-child(4):last-child) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-/* Five buttons - 3 on top, 2 on bottom */
-.card-actions:has(.action-btn:nth-child(5):last-child) {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.card-actions:has(.action-btn:nth-child(5):last-child) .action-btn:nth-child(4),
-.card-actions:has(.action-btn:nth-child(5):last-child) .action-btn:nth-child(5) {
-  grid-column: span 1;
-}
-
-/* Six buttons in 2 rows, 3 columns */
-.card-actions:has(.action-btn:nth-child(6):last-child) {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.action-btn {
-  flex: 1;
-  min-width: 0;
-  padding: 0.625rem 0.5rem;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.complete-btn,
-.details-btn,
-.receipt-btn,
-.cancel-btn,
-.addon-btn {
-  border: none;
-}
-
-/* Add Service button styling */
-.addon-btn {
-  background: #f0f9ff;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
-  transition: all 0.2s ease;
-}
-
-.addon-btn:hover {
-  background: #e0f2fe;
-  color: #0369a1;
-  border-color: #7dd3fc;
-}
-
-.status-btn {
-  background: var(--primary);
-  color: white;
-}
-
-.status-btn:hover {
-  background: var(--primary-hover);
-  transform: translateY(-1px);
-}
-
-.reschedule-btn {
-  background: #f8f1e7;
-  color: #6b4423;
-  border: 1px solid #e0c9a6;
-  transition: all 0.2s ease;
-}
-
-.reschedule-btn:hover {
-  background: #f0e0c9;
-  color: #5a3820;
-  border-color: #d2b48c;
-}
-
-.cancel-btn {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  transition: all 0.2s ease;
-}
-
-.cancel-btn:hover {
-  background: #fee2e2;
-  color: #dc2626;
-  border-color: #fca5a5;
-}
-
-.receipt-btn {
-  background: #10b981;
-  color: white;
-}
-
-.receipt-btn:hover {
-  background: #059669;
-  transform: translateY(-1px);
-}
-
-/* Empty State */
-.empty-state {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 600px;
-  padding: 3rem 2rem;
-}
-
-.empty-state-content {
-  text-align: center;
-  max-width: 850px;
-}
-
-.empty-icon {
-  width: 140px;
-  height: 140px;
-  filter: grayscale(20%);
-  margin-bottom: 1rem;
-}
-
-.empty-state-content .title {
-  font-size: 1.5rem;
-  color: var(--primary);
-  margin-bottom: 0.5rem;
-  font-weight: 600;
-}
-
-.empty-state-content .subtitle {
-  color: #636e72;
-  margin-bottom: 1rem;
-  line-height: 1.5;
-}
-
-.primary-btn {
-  background: var(--primary);
-  color: white;
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 12px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  /* box-shadow: 0 4px 15px rgba(107, 70, 193, 0.3); */
-}
-
-.primary-btn:hover {
-  transform: translateY(-2px);
-  background-color: var(--primary-hover);
-  /* box-shadow: 0 6px 20px rgba(107, 70, 193, 0.4); */
-}
-
-.services-list {
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  background: #f8fafc;
-  border-radius: 6px;
-  border-left: 3px solid var(--primary);
-  font-size: 0.85rem;
-}
-
-.service-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.2rem 0;
-}
-
-.service-item:not(:last-child) {
-  border-bottom: 1px solid #e5e7eb;
-  margin-bottom: 0.2rem;
-  padding-bottom: 0.4rem;
-}
-
-.service-name {
-  color: var(--primary);
-  font-weight: 500;
-}
-
-.service-price {
-  color: var(--primary);
-  font-weight: 600;
-}
-
-.service-item:has(.addon-indicator) .service-name {
-  color: #059669 !important;
-}
-
-.service-item:has(.addon-indicator) .service-price {
-  color: #059669 !important;
-}
-
-.addon-indicator {
-  color: #059669;
-  font-size: 0.7rem;
-  margin-left: 0.25rem;
-  opacity: 0.8;
-}
-
-.service-item.matted-fee {
-  color: #f59e0b;
-  font-style: italic;
-  font-size: 0.8rem;
-}
-
-.service-item.matted-fee .service-name {
-  color: #f59e0b;
-}
-
-.service-item.matted-fee .service-price {
-  color: #f59e0b;
-  font-weight: 600;
-}
-
-.services-total {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 2px solid var(--primary);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 700;
-  color: var(--primary);
-  font-size: 0.9rem;
-}
-
-.session-timer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  /* padding: 6px 10px; */
-  background-color: #f8f9fa;
-  border: 1px solid #e9ecef;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  /* line-height: 1; */
-  color: var(--primary);
-  /* font-family: 'Courier New', monospace; */
-  /* font-weight: bold; */
-}
-
-.session-timer i {
-  color: var(--primary);
-  font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-}
-
-.tabs-header {
-  display: flex;
-  gap: 2rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.tab-btn {
-  padding: 1rem 0;
-  border: none;
-  background: transparent;
-  color: #6b7280;
-  cursor: pointer;
-  font-weight: 500;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-}
-
-.tab-btn.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-}
-
-.tab-btn:hover {
-  color: var(--primary);
-}
-
-.booking-date {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  color: #6b7280;
-  margin-top: 0.5rem;
-  font-style: italic;
-}
-
-/* Mobile Responsive */
-@media (max-width: 900px) {
-  .content-wrapper {
-        margin-left: 0;
-        width: 100%;
-    }
-
-    .main-content {
-        margin-left: 0;
-        width: 100%;
-        padding-top: 90px;
-    }
-}
-
-@media (max-width: 768px) {
-  .walk-in-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-    margin-top: 1rem;
-  }
-
-  .walk-in-header h1 {
-    text-align: center;
-    margin-bottom: 0;
-  }
-
-  .header-controls {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    grid-template-areas:
-      "queue"
-      "search"
-      "filter-add";
-  }
-
-  .queue-info {
-    grid-area: queue;
-    justify-self: center;
-  }
-
-  .search-container {
-    grid-area: search;
-    min-width: auto;
-  }
-
-  /* Create a flex container for filter and add button side by side */
-  .header-controls .filter-add-row {
-    grid-area: filter-add;
-    display: flex;
-    gap: 0.75rem;
-  }
-
-  .filter-container {
-    flex: 1;
-    min-width: auto;
-  }
-
-  .filter-add-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-  }
-
-  .filter-container {
-    min-width: auto;
-  }
-
-  .filter-select {
-    min-width: auto;
-    width: 100%;
-  }
-
-  .add-walkin-btn {
-    grid-column: span 2;
-  }
-
-  .queue-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .queue-card {
-    aspect-ratio: auto;
-    min-height: 280px;
-  }
-
-  .tabs-header {
-    gap: 1rem;
-    padding: 0 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    margin-top: 1rem;
-  }
-
-  .tabs-header::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab-btn {
-    padding: 0.75rem 0;
-    font-size: 0.85rem;
-    gap: 0.375rem;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .tab-btn i {
-    font-size: 0.9rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .main-content {
-    padding: 0.75rem;
-    padding-top: 3.5rem;
-  }
-
-  .walk-in-header h1 {
-    font-size: 1.3rem;
-  }
-
-  .queue-info {
-    padding: 0.6rem 1rem;
-  }
-
-  /* .queue-label {
-    font-size: 0.8rem;
-  } */
-
-  /* .queue-number {
-    font-size: 1.1rem;
-  } */
-
-  .search-input,
-  .filter-select {
-    padding: 0.6rem 0.8rem;
-    font-size: 0.85rem;
-  }
-
-  .search-input {
-    padding-left: 2.5rem;
-  }
-
-  .filter-add-row {
-    grid-template-columns: 1fr;
-  }
-
-  .add-walkin-btn {
-    padding: 0.7rem 1rem;
-    font-size: 0.85rem;
-  }
-
-  .queue-section h2 {
-    font-size: 1.2rem;
-    text-align: center;
-  }
-
-  .queue-card {
-    padding: 1.25rem;
-    min-height: 260px;
-  }
-
-  .card-actions {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.4rem;
-  }
-
-  .action-btn {
-    padding: 0.5rem 0.4rem;
-    font-size: 0.7rem;
-    gap: 0.25rem;
-  }
-
-  .action-btn i {
-    font-size: 0.9rem;
-  }
-
-  .empty-state {
-    min-height: 400px;
-    padding: 2rem 1rem;
-  }
-
-  .empty-icon {
-    width: 120px;
-    height: 120px;
-  }
-
-  .empty-state-content .title {
-    font-size: 1.3rem;
-  }
-
-  .empty-state-content .subtitle {
-    font-size: 0.9rem;
-  }
-
-  .primary-btn {
-    padding: 0.8rem 1.5rem;
-    font-size: 0.9rem;
-  }
-
-  .tabs-header {
-    gap: 0.75rem;
-    padding: 0 0.25rem;
-  }
-
-  .tab-btn {
-    padding: 0.6rem 0;
-    font-size: 0.8rem;
-    gap: 0.25rem;
-  }
-
-  .tab-btn i {
-    font-size: 0.85rem;
-  }
-}
-
-@media (max-width: 375px) {
-  .main-content {
-    padding: 0.5rem;
-    padding-top: 3rem;
-  }
-
-  .walk-in-header h1 {
-    font-size: 1.2rem;
-  }
-
-  .queue-info {
-    padding: 0.5rem 0.8rem;
-  }
-
-  .queue-label {
-    font-size: 0.75rem;
-  }
-
-  .queue-number {
-    font-size: 1rem;
-  }
-
-  .search-input,
-  .filter-select {
-    padding: 0.55rem 0.7rem;
-    font-size: 0.8rem;
-  }
-
-  .search-input {
-    padding-left: 2.3rem;
-  }
-
-  .search-container .search-icon {
-    left: 0.8rem;
-    font-size: 0.9rem;
-  }
-
-  .add-walkin-btn {
-    padding: 0.6rem 0.8rem;
-    font-size: 0.8rem;
-  }
-
-  .queue-section h2 {
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-  }
-
-  .queue-card {
-    padding: 1rem;
-    min-height: 240px;
-  }
-
-  .queue-card .queue-number {
-    width: 35px;
-    height: 35px;
-    font-size: 1rem;
-  }
-
-  .status-badge {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.65rem;
-  }
-
-  .booking-info h4 {
-    font-size: 1rem;
-  }
-
-  .pet-service {
-    font-size: 0.85rem;
-  }
-
-  .groomer,
-  .time-slot {
-    font-size: 0.8rem;
-  }
-
-  .card-actions {
-    gap: 0.3rem;
-  }
-
-  .action-btn {
-    padding: 0.45rem 0.3rem;
-    font-size: 0.65rem;
-  }
-
-  .action-btn i {
-    font-size: 0.85rem;
-  }
-
-  .empty-icon {
-    width: 100px;
-    height: 100px;
-  }
-
-  .empty-state-content .title {
-    font-size: 1.2rem;
-  }
-
-  .empty-state-content .subtitle {
-    font-size: 0.85rem;
-    line-height: 1.4;
-  }
-
-  .primary-btn {
-    padding: 0.7rem 1.2rem;
-    font-size: 0.85rem;
-  }
-
-  .tabs-header {
-    gap: 0.5rem;
-  }
-
-  .tab-btn {
-    padding: 0.5rem 0;
-    font-size: 0.75rem;
-    flex-direction: column;
-    text-align: center;
-    gap: 0.15rem;
-    min-width: fit-content;
-  }
-
-  .tab-btn i {
-    font-size: 0.8rem;
-  }
-}
+@import "@/assets/css/owner/views/walk-in.css";
 </style>

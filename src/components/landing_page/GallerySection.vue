@@ -1,8 +1,7 @@
-<!-- src\components\landing_page\GallerySection.vue -->
 <template>
   <section id="gallery" class="gallery">
     <div class="container">
-      <h2 class="section-title" ref="title"><span>Gallery & Reviews</span></h2>
+      <h2 class="section-title" ref="title"><span>Gallery</span></h2>
       
       <!-- Photo Gallery Section -->
       <div class="gallery-section">
@@ -12,159 +11,87 @@
             View All <span class="arrow">→</span>
           </a>
         </div>
-        <div class="gallery-grid" ref="galleryGrid" v-if="images.length > 0">
-          <div 
-            class="gallery-item" 
-            v-for="(image, index) in displayedImages" 
-            :key="index"
-            :ref="`galleryItem${index}`"
-            :style="{ 'animation-delay': `${index * 0.1}s` }"
+
+        <!-- Carousel Container -->
+        <div 
+          class="carousel-wrapper" 
+          v-if="images.length > 0"
+          @mouseenter="pauseAutoplay"
+          @mouseleave="resumeAutoplay"
+        >
+          <button 
+            class="carousel-btn prev" 
+            @click="prevSlide"
+            :disabled="currentIndex === 0"
           >
-            <img :src="image.src" :alt="image.alt" @error="handleImageError">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+
+          <div class="carousel-container" ref="carouselContainer" :style="{ '--bg-image': currentBackgroundImage }">
+            <div 
+              class="carousel-track" 
+              :style="carouselStyle"
+              @mousedown="startDrag"
+              @touchstart="startDrag"
+            >
+              <div 
+                class="carousel-item" 
+                v-for="(image, index) in images" 
+                :key="index"
+                :class="{ 'active': index === currentIndex }"
+              >
+                <img :src="image.src" :alt="image.alt" @error="handleImageError">
+                <div class="image-overlay">
+                  <span class="image-number">{{ index + 1 }} / {{ images.length }}</span>
+                </div>
+              </div>
+            </div>
           </div>
+
+          <button 
+            class="carousel-btn next" 
+            @click="nextSlide"
+            :disabled="currentIndex === images.length - 1"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <!-- Indicators -->
+          <div class="carousel-indicators">
+            <button
+              v-for="(image, index) in images"
+              :key="`indicator-${index}`"
+              class="indicator"
+              :class="{ 'active': index === currentIndex }"
+              @click="goToSlide(index)"
+              :aria-label="`Go to slide ${index + 1}`"
+            ></button>
+          </div>
+
+          <!-- Thumbnail Preview -->
+          <div class="thumbnail-strip" ref="thumbnailStrip">
+            <div 
+              class="thumbnail" 
+              v-for="(image, index) in images" 
+              :key="`thumb-${index}`"
+              :class="{ 'active': index === currentIndex }"
+              @click="goToSlide(index)"
+            >
+              <img :src="image.src" :alt="`Thumbnail ${index + 1}`">
+            </div>
+          </div>
+        </div>
+
+        <div v-else-if="apiError" class="spinner-overlay">
+          <div class="spinner"></div>
+          <p>Loading gallery...</p>
         </div>
         <div v-else class="no-images">
           <p>No gallery images available at the moment.</p>
-        </div>
-      </div>
-
-      <!-- Ratings Section -->
-      <div class="ratings-section" ref="ratingsSection">
-        <div class="section-header">
-          <h3 class="subsection-title">Customer Reviews</h3>
-          <a href="#" @click.prevent="viewAllReviews" class="view-all-link">
-            View All <span class="arrow">→</span>
-          </a>
-        </div>
-        
-        <!-- Overall Rating Summary -->
-        <div class="rating-summary" v-if="ratingSummary.total_ratings > 0">
-          <div class="overall-rating">
-            <div class="rating-score">{{ ratingSummary.average_rating.toFixed(1) }}</div>
-            <div class="rating-stars">
-              <span v-for="n in 5" :key="n" 
-                    :class="['star', n <= Math.round(ratingSummary.average_rating) ? 'filled' : 'empty']">
-                ★
-              </span>
-            </div>
-            <div class="rating-count">{{ ratingSummary.total_ratings }} reviews</div>
-          </div>
-          
-          <!-- Rating Distribution -->
-          <div class="rating-distribution">
-            <div v-for="rating in [5,4,3,2,1]" :key="rating" class="rating-bar">
-              <span class="rating-label">{{ rating }}★</span>
-              <div class="bar-container">
-                <div class="bar-fill" 
-                     :style="{ width: getDistributionPercentage(rating) + '%' }"></div>
-              </div>
-              <span class="rating-count">{{ ratingDistribution[rating] || 0 }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Individual Reviews -->
-        <div class="reviews-container" v-if="reviews.length > 0">
-          <div 
-            class="review-card" 
-            v-for="(review, index) in displayedReviews" 
-            :key="review.id"
-            :ref="`reviewCard${index}`"
-            :style="{ 'animation-delay': `${index * 0.1}s` }"
-          >
-            <!-- Customer Info -->
-            <div class="review-header">
-              <div class="customer-info">
-                <div class="customer-avatar">
-                  <img v-if="review.customer_photo" 
-                       :src="review.customer_photo" 
-                       :alt="review.customer_name"
-                       @error="handleAvatarError">
-                  <div v-else class="default-avatar">
-                    {{ getInitials(review.customer_name) }}
-                  </div>
-                </div>
-                <div class="customer-details">
-                  <h4 class="customer-name">{{ review.customer_name }}</h4>
-                  <div class="service-info">
-                    {{ review.pet_breed }} • {{ review.pet_name }}
-                  </div>
-                  <div class="review-date">{{ formatDate(review.created_at) }}</div>
-                </div>
-              </div>
-              
-              <!-- Main Rating -->
-              <div class="review-rating">
-                <div class="rating-stars">
-                  <span v-for="n in 5" :key="n" 
-                        :class="['star', n <= review.rating ? 'filled' : 'empty']">
-                    ★
-                  </span>
-                </div>
-                <span class="rating-number">{{ review.rating }}/5</span>
-              </div>
-            </div>
-
-            <!-- Review Text -->
-            <div class="review-content" v-if="review.review">
-              <p>{{ review.review }}</p>
-            </div>
-
-            <!-- Services -->
-            <div class="services-list" v-if="review.services && review.services.length > 0">
-              <div class="services-label">Services:</div>
-              <div class="services-tags">
-                <span v-for="service in review.services" :key="service.id" class="service-tag">
-                  {{ service.name }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Detailed Ratings (if available) -->
-            <div class="detailed-ratings" v-if="hasDetailedRatings(review)">
-              <div class="rating-row" v-if="review.staff_friendliness || review.staff_rating">
-                <span class="aspect-label">Staff:</span>
-                <div class="aspect-stars">
-                  <span v-for="n in 5" :key="n" 
-                        :class="['star', 'small', n <= (review.staff_friendliness || review.staff_rating) ? 'filled' : 'empty']">
-                    ★
-                  </span>
-                </div>
-              </div>
-              <div class="rating-row" v-if="review.service_quality || review.service_rating">
-                <span class="aspect-label">Service:</span>
-                <div class="aspect-stars">
-                  <span v-for="n in 5" :key="n" 
-                        :class="['star', 'small', n <= (review.service_quality || review.service_rating) ? 'filled' : 'empty']">
-                    ★
-                  </span>
-                </div>
-              </div>
-              <div class="rating-row" v-if="review.cleanliness || review.cleanliness_rating">
-                <span class="aspect-label">Cleanliness:</span>
-                <div class="aspect-stars">
-                  <span v-for="n in 5" :key="n" 
-                        :class="['star', 'small', n <= (review.cleanliness || review.cleanliness_rating) ? 'filled' : 'empty']">
-                    ★
-                  </span>
-                </div>
-              </div>
-              <div class="rating-row" v-if="review.value_for_money || review.value_rating">
-                <span class="aspect-label">Value:</span>
-                <div class="aspect-stars">
-                  <span v-for="n in 5" :key="n" 
-                        :class="['star', 'small', n <= (review.value_for_money || review.value_rating) ? 'filled' : 'empty']">
-                    ★
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- No Reviews State -->
-        <div v-else class="no-reviews">
-          <p>No customer reviews available yet.</p>
         </div>
       </div>
     </div>
@@ -177,215 +104,160 @@ export default {
   data() {
     return {
       images: [],
-      reviews: [],
-      ratingSummary: {
-        average_rating: 0,
-        total_ratings: 0
-      },
-      ratingDistribution: {
-        5: 0, 4: 0, 3: 0, 2: 0, 1: 0
-      },
-      observer: null
+      currentIndex: 0,
+      apiError: false,
+      isDragging: false,
+      startX: 0,
+      currentTranslate: 0,
+      prevTranslate: 0,
+      animationID: null,
+      autoplayInterval: null
     };
   },
   computed: {
-    displayedImages() {
-      return this.images.slice(0, 8);
+    carouselStyle() {
+      return {
+        transform: `translateX(-${this.currentIndex * 100}%)`,
+        transition: this.isDragging ? 'none' : 'transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+      };
     },
-    displayedReviews() {
-      return this.reviews.slice(0, 6);
+    currentBackgroundImage() {
+      if (this.images.length > 0 && this.images[this.currentIndex]) {
+        return `url(${this.images[this.currentIndex].src})`;
+      }
+      return 'none';
     }
   },
   mounted() {
     this.fetchImages();
-    this.fetchRatings();
-    this.setupScrollAnimations();
+    // this.startAutoplay();
+    document.addEventListener('mousemove', this.drag);
+    document.addEventListener('mouseup', this.endDrag);
+    document.addEventListener('touchmove', this.drag);
+    document.addEventListener('touchend', this.endDrag);
   },
   beforeUnmount() {
-    if (this.observer) {
-      this.observer.disconnect();
-    }
+    this.stopAutoplay();
+    document.removeEventListener('mousemove', this.drag);
+    document.removeEventListener('mouseup', this.endDrag);
+    document.removeEventListener('touchmove', this.drag);
+    document.removeEventListener('touchend', this.endDrag);
   },
   methods: {
     viewAllGallery() {
       this.$router.push('/gallery');
     },
-    viewAllReviews() {
-  console.log('Navigating to reviews...');
-  this.$router.push('/reviews').then(() => {
-    console.log('Navigation successful');
-  }).catch(err => {
-    console.error('Navigation failed:', err);
-  });
-},
     async fetchImages() {
       try {
-        console.log('Fetching gallery images...');
-        const response = await fetch('http://localhost:3000/api/gallery/public');
+        this.apiError = false;
+        const apiBase = window.location.hostname === 'localhost'
+          ? 'http://localhost:3000'
+          : 'http://10.179.192.60:3000';
+
+        const response = await fetch(`${apiBase}/api/gallery/public`);
         const data = await response.json();
 
-        if (data.success && data.data && Array.isArray(data.data)) {
+        if (data.success && Array.isArray(data.data)) {
           this.images = data.data.map(img => {
-            const imageUrl = img.image_url.startsWith('http') 
+            const imageUrl = img.image_url.startsWith('http')
               ? img.image_url
-              : `http://localhost:3000${img.image_url}`;
-            
-            return {
-              src: imageUrl,
-              alt: 'Gallery image',
-              id: img.id
-            };
+              : `${apiBase}${img.image_url}`;
+            return { src: imageUrl, alt: 'Gallery image', id: img.id };
           });
-          
         } else {
+          this.apiError = true;
           this.images = [];
         }
-
       } catch (error) {
         console.error('Error fetching gallery images:', error);
+        this.apiError = true;
         this.images = [];
       }
     },
-
-    async fetchRatings() {
-      try {
-        console.log('Fetching ratings...');
-        
-        const response = await fetch('http://localhost:3000/api/ratings/public');
-        const data = await response.json();
-
-        if (data.success) {
-          this.reviews = data.data.reviews || [];
-          this.ratingSummary = data.data.summary || { average_rating: 0, total_ratings: 0 };
-          this.ratingDistribution = data.data.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-          
-          console.log('Loaded reviews:', this.reviews.length);
-        } else {
-          console.warn('No rating data received');
-          this.reviews = [];
-          this.ratingSummary = { average_rating: 0, total_ratings: 0 };
-          this.ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-        }
-
-        this.$nextTick(() => {
-          this.setupScrollAnimations();
-        });
-
-      } catch (error) {
-        console.error('Error fetching ratings:', error);
-        this.reviews = [];
-        this.ratingSummary = { average_rating: 0, total_ratings: 0 };
-        this.ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-      }
-    },
-
     handleImageError(event) {
       console.error('Image failed to load:', event.target.src);
       event.target.style.display = 'none';
     },
-
-    handleAvatarError(event) {
-      event.target.style.display = 'none';
-      const defaultAvatar = event.target.nextElementSibling;
-      if (defaultAvatar) {
-        defaultAvatar.style.display = 'flex';
+    nextSlide() {
+      if (this.currentIndex < this.images.length - 1) {
+        this.currentIndex++;
+        // this.scrollThumbnailIntoView();
       }
     },
-
-    getInitials(name) {
-      if (!name) return '?';
-      return name.split(' ')
-        .map(word => word.charAt(0))
-        .join('')
-        .substring(0, 2)
-        .toUpperCase();
-    },
-
-    formatDate(dateString) {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-    },
-
-    hasDetailedRatings(review) {
-      return (review.staff_friendliness || review.staff_rating) ||
-             (review.service_quality || review.service_rating) ||
-             (review.cleanliness || review.cleanliness_rating) ||
-             (review.value_for_money || review.value_rating);
-    },
-
-    getDistributionPercentage(rating) {
-      const total = this.ratingSummary.total_ratings;
-      const count = this.ratingDistribution[rating] || 0;
-      return total > 0 ? (count / total) * 100 : 0;
-    },
-
-    setupScrollAnimations() {
-      if (this.observer) {
-        this.observer.disconnect();
+    prevSlide() {
+      if (this.currentIndex > 0) {
+        this.currentIndex--;
+        // this.scrollThumbnailIntoView();
       }
-
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('animate-in');
-            }
-          });
-        },
-        {
-          threshold: 0.1,
-          rootMargin: '0px 0px -50px 0px'
-        }
-      );
-
-      if (this.$refs.title) {
-        this.observer.observe(this.$refs.title);
-      }
-
-      this.images.forEach((_, index) => {
-        const item = this.$refs[`galleryItem${index}`];
-        if (item && item[0]) {
-          this.observer.observe(item[0]);
+    },
+    goToSlide(index) {
+      this.currentIndex = index;
+      // this.scrollThumbnailIntoView();
+    },
+    scrollThumbnailIntoView() {
+      this.$nextTick(() => {
+        const strip = this.$refs.thumbnailStrip;
+        if (strip) {
+          const activeThumbnail = strip.children[this.currentIndex];
+          if (activeThumbnail) {
+            activeThumbnail.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          }
         }
       });
-
-      this.reviews.forEach((_, index) => {
-        const card = this.$refs[`reviewCard${index}`];
-        if (card && card[0]) {
-          this.observer.observe(card[0]);
+    },
+    startAutoplay() {
+      this.autoplayInterval = setInterval(() => {
+        if (this.currentIndex < this.images.length - 1) {
+          this.nextSlide();
+        } else {
+          this.currentIndex = 0;
         }
-      });
-
-      if (this.$refs.ratingsSection) {
-        this.observer.observe(this.$refs.ratingsSection);
+      }, 5000);
+    },
+    stopAutoplay() {
+      if (this.autoplayInterval) {
+        clearInterval(this.autoplayInterval);
+        this.autoplayInterval = null;
       }
+    },
+    pauseAutoplay() {
+      this.stopAutoplay();
+    },
+    resumeAutoplay() {
+      if (!this.autoplayInterval) {
+        this.startAutoplay();
+      }
+    },
+    startDrag(e) {
+      this.isDragging = true;
+      this.startX = e.type.includes('mouse') ? e.pageX : e.touches[0].clientX;
+    },
+    drag(e) {
+      if (!this.isDragging) return;
+      const currentX = e.type.includes('mouse') ? e.pageX : e.touches[0].clientX;
+      const diff = currentX - this.startX;
+      
+      if (Math.abs(diff) > 50) {
+        if (diff > 0 && this.currentIndex > 0) {
+          this.prevSlide();
+        } else if (diff < 0 && this.currentIndex < this.images.length - 1) {
+          this.nextSlide();
+        }
+        this.isDragging = false;
+      }
+    },
+    endDrag() {
+      this.isDragging = false;
     }
   }
 };
 </script>
-  
+
 <style scoped>
 .gallery {
-  padding: 50px 0;
+  padding: 30px 0;
   scroll-margin-top: 80px;
-}
-
-.section-title {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  text-align: center;
-  margin-top: 0;
-  margin-bottom: 30px; /* Explicit value */
-}
-
-.section-title.animate-in {
-  opacity: 1;
-  transform: translateY(0);
+  background:white;
 }
 
 .section-header {
@@ -396,7 +268,7 @@ export default {
 }
 
 .subsection-title {
-  font-size: 1.8rem;
+  font-size: 1.5rem;
   font-weight: 600;
   margin: 0;
   color: var(--primary);
@@ -427,484 +299,308 @@ export default {
   transform: translateX(4px);
 }
 
-/* Gallery Section */
-.gallery-section {
-  margin-bottom: 80px;
+.carousel-wrapper {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
-}
-
-.gallery-item {
-  opacity: 0;
-  transform: translateY(50px) scale(0.9);
+.carousel-container {
   overflow: hidden;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  aspect-ratio: 1;
+  border-radius: 20px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  position: relative;
+  background: #f0f0f0;
 }
 
-.gallery-item.animate-in {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+.carousel-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: var(--bg-image);
+  background-size: cover;
+  background-position: center;
+  filter: blur(40px) brightness(0.7);
+  transform: scale(1.1);
+  z-index: 0;
 }
 
-.gallery-item:hover {
-  transform: translateY(-5px) scale(1.02);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+.carousel-track {
+  display: flex;
+  width: 100%;
+  cursor: grab;
+  user-select: none;
+  position: relative;
+  z-index: 1;
 }
 
-.gallery-item img {
+.carousel-track:active {
+  cursor: grabbing;
+}
+
+.carousel-item {
+  min-width: 100%;
+  height: 600px;
+  position: relative;
+  overflow: hidden;
+}
+
+.carousel-item img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
-  transition: transform 0.5s ease;
+  position: relative;
+  z-index: 1;
 }
 
-.gallery-item:hover img {
-  transform: scale(1.05);
-}
-
-/* Ratings Section */
-.ratings-section {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.ratings-section.animate-in {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.rating-summary {
-  display: flex;
-  gap: 40px;
-  background: #f8f9fa;
+.image-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
   padding: 30px;
-  border-radius: 12px;
-  margin-bottom: 40px;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.overall-rating {
-  text-align: center;
-}
-
-.rating-score {
-  font-size: 3rem;
-  font-weight: bold;
-  color: #ffa500;
-  line-height: 1;
-}
-
-.rating-stars {
-  margin: 10px 0;
-}
-
-.star {
-  font-size: 1.5rem;
-  margin: 0 2px;
-}
-
-.star.filled {
-  color: #ffa500;
-}
-
-.star.empty {
-  color: #ddd;
-}
-
-.star.small {
-  font-size: 1rem;
-  margin: 0 1px;
-}
-
-.rating-count {
-  color: #666;
-  font-size: 0.9rem;
-}
-
-.rating-distribution {
-  flex: 1;
-  max-width: 300px;
-}
-
-.rating-bar {
-  display: flex;
-  align-items: center;
-  margin: 5px 0;
-  gap: 10px;
-}
-
-.rating-label {
-  font-size: 0.9rem;
-  width: 30px;
-  color: #666;
-}
-
-.bar-container {
-  flex: 1;
-  height: 8px;
-  background: #e0e0e0;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  background: #ffa500;
-  transition: width 0.8s ease;
-}
-
-/* Reviews - 3 Cards Per Row */
-.reviews-container {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-.review-card {
-  background: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  position: relative;
-  height: fit-content;
+  transition: opacity 0.3s ease;
 }
 
-.review-card.animate-in {
+.carousel-item:hover .image-overlay {
   opacity: 1;
-  transform: translateY(0);
 }
 
-.review-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
-}
-
-.review-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.customer-info {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex: 1;
-  min-width: 200px;
-}
-
-.customer-avatar {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.customer-avatar img {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.default-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--primary);
+.image-number {
   color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 1.1rem;
-}
-
-.customer-details {
-  flex: 1;
-  min-width: 0;
-}
-
-.customer-name {
-  font-weight: 600;
-  margin: 0;
-  color: var(--primary);
-  font-size: 0.95rem;
-}
-
-.service-info {
-  color: #666;
-  font-size: 0.85rem;
-  margin: 2px 0;
-  word-break: break-word;
-}
-
-.review-date {
-  color: #999;
-  font-size: 0.75rem;
-}
-
-.review-rating {
-  text-align: right;
-  flex-shrink: 0;
-}
-
-.rating-number {
-  color: #666;
-  font-size: 0.85rem;
-  margin-left: 8px;
-}
-
-.review-content {
-  margin: 16px 0;
-  line-height: 1.6;
-  color: #444;
-  font-size: 0.9rem;
-}
-
-.services-list {
-  margin: 12px 0;
-}
-
-.services-label {
-  font-size: 0.85rem;
-  color: #666;
-  margin-bottom: 6px;
-}
-
-.services-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.service-tag {
-  background: #f0f0f0;
-  color: #444;
-  padding: 3px 8px;
-  border-radius: 50px;
-  font-size: 0.75rem;
-  border: 1px solid #ddd;
-}
-
-.detailed-ratings {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
-}
-
-.rating-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  gap: 8px;
-}
-
-.rating-row:last-child {
-  margin-bottom: 0;
-}
-
-.aspect-label {
-  font-size: 0.8rem;
-  color: #666;
-  min-width: 70px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
-.no-images, .no-reviews {
+.carousel-btn {
+  position: absolute;
+  top: 42%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  z-index: 10;
+  padding: 0;
+  width: auto;
+  height: auto;
+}
+
+.carousel-btn:hover:not(:disabled) {
+  transform: translateY(-50%) scale(1.2);
+}
+
+.carousel-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.carousel-btn.prev {
+  left: 20px;
+}
+
+.carousel-btn.next {
+  right: 20px;
+}
+
+.carousel-btn svg {
+  color: white;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8));
+  stroke-width: 2.5;
+  width: 48px;
+  height: 48px;
+}
+
+.carousel-indicators {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 25px;
+  padding: 0 20px;
+}
+
+.indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ddd;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.indicator.active {
+  background: var(--primary);
+  width: 40px;
+  border-radius: 5px;
+}
+.indicator:hover {
+  transform: scale(1.2);
+}
+
+
+.thumbnail-strip {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+  overflow-x: auto;
+  padding: 10px 5px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) #f1f1f1;
+}
+
+.thumbnail-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.thumbnail-strip::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.thumbnail-strip::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 3px;
+}
+
+.thumbnail {
+  min-width: 100px;
+  height: 70px;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 3px solid transparent;
+  transition: all 0.3s ease;
+  opacity: 0.6;
+}
+
+.thumbnail:hover {
+  opacity: 0.9;
+  transform: translateY(-3px);
+}
+
+.thumbnail.active {
+  border-color: var(--primary);
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.spinner-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 20px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.spinner-overlay p {
+  color: #666;
+  font-size: 1rem;
+}
+
+.no-images {
   text-align: center;
   color: #666;
-  padding: 40px;
-  grid-column: 1 / -1;
+  padding: 60px 20px;
+  font-size: 1.1rem;
 }
 
-/* Responsive Design */
-@media (max-width: 1400px) {
-  .gallery-grid {
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
-  }
-}
-
-@media (max-width: 1200px) {
-  .gallery-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  
-  .rating-summary {
-    flex-direction: column;
-    text-align: center;
-    gap: 20px;
-  }
-  
-  .reviews-container {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
-}
-
-@media (max-width: 900px) {
-  .gallery-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  
-  .review-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  
-  .review-rating {
-    text-align: left;
-  }
-  
-  .detailed-ratings {
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .gallery {
     padding: 40px 0;
   }
 
   .section-title {
-    font-size: 1.8rem;
-    margin-bottom: 25px;
+    font-size: 2rem;
+    margin-bottom: 30px;
+  }
+
+  .subsection-title {
+    font-size: 1.3rem;
+  }
+
+  .carousel-item {
+    height: 400px;
+  }
+
+  .carousel-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .carousel-btn.prev {
+    left: 10px;
+  }
+
+  .carousel-btn.next {
+    right: 10px;
+  }
+
+  .thumbnail {
+    min-width: 80px;
+    height: 60px;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .carousel-item {
+    height: 300px;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
   }
 
   .subsection-title {
     font-size: 1.1rem;
   }
 
-  .view-all-link {
-    font-size: 0.8rem;
-  }
-
-  .gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-  
-  .reviews-container {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  
-  .customer-info {
-    min-width: auto;
-  }
-  
-  .rating-summary {
-    padding: 20px;
-    gap: 20px;
-  }
-
-  .rating-score {
-    font-size: 2.5rem;
-  }
-
-  .rating-count {
-    font-size: 0.85rem;
-  }
-
-  .rating-distribution {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .rating-bar {
-    gap: 8px;
-  }
-
-  .rating-label {
-    font-size: 0.9rem;
+  .carousel-btn {
     width: 35px;
+    height: 35px;
   }
 
-  .bar-container {
-    height: 10px;
-    min-width: 100px;
-  }
-
-  .bar-fill {
-    min-width: 3px;
-  }
-  
-  .review-card {
-    padding: 18px;
-  }
-
-  .customer-avatar img,
-  .default-avatar {
-    width: 44px;
-    height: 44px;
-  }
-
-  .customer-name {
-    font-size: 0.95rem;
-  }
-
-  .service-info {
-    font-size: 0.85rem;
-  }
-
-  .review-date {
-    font-size: 0.75rem;
-  }
-
-  .review-content {
-    font-size: 0.9rem;
-  }
-
-  .services-label {
-    font-size: 0.85rem;
-  }
-
-  .service-tag {
-    font-size: 0.75rem;
-    padding: 4px 10px;
-  }
-
-  .aspect-label {
-    font-size: 0.8rem;
-    min-width: 80px;
-  }
-  
-  .section-header {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-}
-
-@media (max-width: 400px) {
-  .gallery-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .gallery-item {
-    aspect-ratio: 4/3;
+  .carousel-btn svg {
+    width: 18px;
+    height: 18px;
   }
 }
 </style>

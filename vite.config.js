@@ -8,13 +8,4 @@ export default defineConfig({
       '@': '/src'
     }
   },
-  // server: {
-  //   proxy: {
-  //     '/api': {
-  //       target: 'http://localhost:3000',   // My Node js Express server!
-  //       changeOrigin: true,
-  //       rewrite: (path) => path.replace(/^\/api/, '/api')
-  //     }
-  //   }
-  // }
 })

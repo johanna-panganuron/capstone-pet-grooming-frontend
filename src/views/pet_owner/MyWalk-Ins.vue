@@ -1,4 +1,3 @@
-<!-- src\views\pet_owner\MyWalk-Ins.vue -->
 <template>
     <div class="walk-ins-layout">
         <PetOwnerSidebar />
@@ -7,20 +6,20 @@
 
             <div class="main-content">
                 <div v-if="walkInBookings.length > 0" class="walk-ins-header">
-                    <h1>My Walk-In Bookings</h1>
+                    <h1>My Walk-Ins</h1>
                     <div class="header-controls">
                         <div class="stats-info">
 
-                            <div class="stat-item">
+                            <!-- <div class="stat-item">
                                 <span class="stat-label">In Session:</span>
                                 <span class="stat-number active">{{ activeCount }}</span>
-                            </div>
-                            <!-- <div class="stat-item">
+                            </div> -->
+                            <div class="stat-item">
                                 <span class="stat-label">Total Spent:</span>
                                 <span class="stat-number total">
                                     {{ walkInStats ? formatPrice(walkInStats.total_spent) : '₱0.00' }}
                                 </span>
-                            </div> -->
+                            </div>
                         </div>
 
                         <div class="search-container">
@@ -43,13 +42,17 @@
                     </div>
                 </div>
 
-                <!-- Loading State -->
-                <div v-if="isLoading" class="loading-state">
-                    <div class="loading-spinner">
-                        <i class="fas fa-spinner fa-spin"></i>
-                        <p>Loading walk-in bookings...</p>
-                    </div>
-                </div>
+               <!-- Error State -->
+<div v-if="hasError" class="empty-state">
+    <div class="empty-state-content">
+        <i class="fas fa-exclamation-circle" style="font-size: 4rem; color: #ef4444; margin-bottom: 1rem;"></i>
+        <h2 class="title">Failed to Load Walk-In Bookings</h2>
+        <p class="subtitle">{{ errorMessage }}</p>
+        <button @click="fetchInitialData" class="secondary-btn" style="margin-top: 1rem;">
+            <i class="fas fa-redo"></i> Retry
+        </button>
+    </div>
+</div>
 
                 <!-- Walk-In Bookings Section - Show when there are ANY bookings (even if filtered out) -->
                 <div v-else-if="walkInBookings.length > 0" class="walk-ins-section">
@@ -61,7 +64,7 @@
                             <i class="fa-solid fa-calendar-check"></i> Completed ({{ historyBookings.length }})
                         </button>
                         <button @click="changeTab('all')" :class="['tab-btn', { active: activeTab === 'all' }]">
-                            <i class="fas fa-list"></i> All Walk-Ins ({{ allBookings.length }})
+                            <i class="fas fa-list"></i> All ({{ allBookings.length }})
                         </button>
                     </div>
 
@@ -255,16 +258,16 @@
                     </div>
                 </div>
 
-                <!-- Empty State for no bookings at all -->
-                <div v-else-if="!isLoading" class="empty-state">
-                    <div class="empty-state-content">
-                        <img src="/empty-calendar-paw.png" alt="No Walk-In Bookings" class="empty-icon" />
-                        <h2 class="title">No Walk-In Bookings Yet</h2>
-                        <p class="subtitle">
-                            You haven't made any walk-in bookings yet. Visit our shop for walk-in grooming services!
-                        </p>
-                    </div>
-                </div>
+<!-- Empty State for no bookings at all -->
+<div v-else-if="!isLoading && !hasError && walkInBookings.length === 0" class="empty-state">
+    <div class="empty-state-content">
+        <img src="/empty-calendar-paw.png" alt="No Walk-In Bookings" class="empty-icon" />
+        <h2 class="title">No Walk-In Bookings Yet</h2>
+        <p class="subtitle">
+            You haven't made any walk-in bookings yet. Visit our shop for walk-in grooming services!
+        </p>
+    </div>
+</div>
             </div>
 
             <!-- Booking Details Modal -->
@@ -303,12 +306,14 @@ export default {
             // Loading and modal states
             user: null,
             isLoading: true,
+            hasError: false,
+            errorMessage: '',
 
             // Walk Ins Details modal state
             showDetailsModal: false,
 
             // Rating modal state
-            showRatingModal: false, // Add this
+            showRatingModal: false, 
             selectedRatingBooking: null,
 
             // Data states
@@ -334,33 +339,44 @@ export default {
     },
     computed: {
         todayBookings() {
-            const today = new Date().toISOString().split('T')[0];
-            let todayBookings = this.walkInBookings.filter(booking =>
-                booking.booking_date === today || this.formatDate(booking.created_at, 'YYYY-MM-DD') === today
-            );
+    // Get today's date in Philippine Time (UTC+8)
+    const now = new Date();
+    const phOffset = 8 * 60 * 60 * 1000; // 8 hours in milliseconds
+    const phDate = new Date(now.getTime() + phOffset);
+    const today = phDate.toISOString().split('T')[0];
+    
+    let todayBookings = this.walkInBookings.filter(booking => {
+        // Get the booking date in Philippine Time
+        if (!booking.created_at) return false;
+        
+        const bookingDate = new Date(booking.created_at);
+        const bookingDatePH = new Date(bookingDate.getTime() + phOffset);
+        const bookingDateStr = bookingDatePH.toISOString().split('T')[0];
+        
+        return bookingDateStr === today;
+    });
 
-            // Apply search filter
-            if (this.searchTerm.trim()) {
-                const searchLower = this.searchTerm.toLowerCase();
-                todayBookings = todayBookings.filter(booking =>
-                    (booking.pet_name && booking.pet_name.toLowerCase().includes(searchLower)) ||
-                    (booking.groomer_name && booking.groomer_name.toLowerCase().includes(searchLower)) ||
-                    (booking.owner_name && booking.owner_name.toLowerCase().includes(searchLower)) ||
-                    booking.id.toString().includes(searchLower) ||
-                    booking.queue_number?.toString().includes(searchLower)
-                );
-            }
+    // Apply search filter
+    if (this.searchTerm.trim()) {
+        const searchLower = this.searchTerm.toLowerCase();
+        todayBookings = todayBookings.filter(booking =>
+            (booking.pet_name && booking.pet_name.toLowerCase().includes(searchLower)) ||
+            (booking.groomer_name && booking.groomer_name.toLowerCase().includes(searchLower)) ||
+            (booking.owner_name && booking.owner_name.toLowerCase().includes(searchLower)) ||
+            booking.id.toString().includes(searchLower) ||
+            booking.queue_number?.toString().includes(searchLower)
+        );
+    }
 
-            // Apply status filter
-            if (this.selectedStatusFilter) {
-                todayBookings = todayBookings.filter(booking =>
-                    booking.status === this.selectedStatusFilter
-                );
-            }
+    // Apply status filter
+    if (this.selectedStatusFilter) {
+        todayBookings = todayBookings.filter(booking =>
+            booking.status === this.selectedStatusFilter
+        );
+    }
 
-            return todayBookings;
-        },
-
+    return todayBookings;
+},
         historyBookings() {
             // ONLY completed bookings - no cancelled
             let historyBookings = this.walkInBookings.filter(booking =>
@@ -378,9 +394,6 @@ export default {
                     booking.queue_number?.toString().includes(searchLower)
                 );
             }
-
-            // No status filter needed since we only have completed
-
             return historyBookings;
         },
         allBookings() {
@@ -496,58 +509,64 @@ export default {
         },
 
         async fetchInitialData() {
-            this.isLoading = true;
-            try {
-                await this.fetchWalkInBookings();
-                await this.fetchWalkInStats();
-                this.calculateStats();
-            } catch (error) {
-                console.error('Error fetching initial data:', error);
-                this.showErrorMessage('Failed to load walk-in bookings data');
-            } finally {
-                this.isLoading = false;
-            }
-        },
+    this.isLoading = true;
+    this.hasError = false;
+    this.errorMessage = '';
+    try {
+        await this.fetchWalkInBookings();
+        await this.fetchWalkInStats();
+        this.calculateStats();
+    } catch (error) {
+        console.error('Error fetching initial data:', error);
+        this.hasError = true;
+        this.errorMessage = error.response?.data?.message || 'Unable to load walk-in bookings. Please check your connection and try again.';
+    } finally {
+        this.isLoading = false;
+    }
+},
 
-        async fetchWalkInBookings() {
-            try {
-                const token = localStorage.getItem('authToken');
-                const response = await axios.get('http://localhost:3000/api/walk-ins/my-bookings', {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+async fetchWalkInBookings() {
+    const token = localStorage.getItem('authToken');
+    const response = await axios.get('http://localhost:3000/api/walk-ins/my-bookings', {
+        headers: { Authorization: `Bearer ${token}` }
+    });
 
-                const fetchedBookings = response.data.data || [];
+    const fetchedBookings = response.data.data || [];
 
-                // Sort by creation date (most recent first)
-                fetchedBookings.sort((a, b) => {
-                    const dateA = new Date(a.created_at);
-                    const dateB = new Date(b.created_at);
-                    return dateB - dateA;
-                });
+    // Sort by creation date (most recent first)
+    fetchedBookings.sort((a, b) => {
+        const dateA = new Date(a.created_at);
+        const dateB = new Date(b.created_at);
+        return dateB - dateA;
+    });
 
-                this.walkInBookings = fetchedBookings;
-                this.filteredBookings = [...this.walkInBookings];
+    this.walkInBookings = fetchedBookings;
+    this.filteredBookings = [...this.walkInBookings];
+},
 
-                console.log('✅ Walk-in bookings loaded:', this.walkInBookings.length);
-            } catch (error) {
-                console.error('Error fetching walk-in bookings:', error);
-                this.walkInBookings = [];
-                this.filteredBookings = [];
-            }
-        },
+calculateStats() {
+    this.totalBookings = this.walkInBookings.length;
 
-        calculateStats() {
-            this.totalBookings = this.walkInBookings.length;
+    // Get today's date in Philippine Time (UTC+8)
+    const now = new Date();
+    const phOffset = 8 * 60 * 60 * 1000;
+    const phDate = new Date(now.getTime() + phOffset);
+    const today = phDate.toISOString().split('T')[0];
 
-            const today = new Date().toISOString().split('T')[0];
-            this.todayCount = this.walkInBookings.filter(booking =>
-                booking.booking_date === today || this.formatDate(booking.created_at, 'YYYY-MM-DD') === today
-            ).length;
+    this.todayCount = this.walkInBookings.filter(booking => {
+        if (!booking.created_at) return false;
+        
+        const bookingDate = new Date(booking.created_at);
+        const bookingDatePH = new Date(bookingDate.getTime() + phOffset);
+        const bookingDateStr = bookingDatePH.toISOString().split('T')[0];
+        
+        return bookingDateStr === today;
+    }).length;
 
-            this.activeCount = this.walkInBookings.filter(booking =>
-                ['pending', 'in_progress'].includes(booking.status)
-            ).length;
-        },
+    this.activeCount = this.walkInBookings.filter(booking =>
+        ['pending', 'in_progress'].includes(booking.status)
+    ).length;
+},
 
         // Filter and search methods
         filterBookings() {
@@ -623,13 +642,7 @@ export default {
             const speciesMap = {
                 'dog': 'Dog',
                 'cat': 'Cat',
-                'bird': 'Bird',
-                'rabbit': 'Rabbit',
-                'hamster': 'Hamster',
-                'guinea_pig': 'Guinea Pig',
-                'ferret': 'Ferret'
             };
-
             return speciesMap[species.toLowerCase()] || species.charAt(0).toUpperCase() + species.slice(1).toLowerCase();
         },
 
@@ -645,7 +658,6 @@ export default {
             };
             return sizeMap[size] || size.toUpperCase();
         },
-
 
         formatPrice(amount) {
             if (!amount) return '₱0.00';
@@ -734,7 +746,7 @@ export default {
             this.showRatingModal = false;
             this.selectedRatingBooking = null;
         },
-        // In your Vue component's methods section
+
         async fetchWalkInStats() {
             try {
                 const token = localStorage.getItem('authToken');
@@ -743,7 +755,6 @@ export default {
                 });
 
                 this.walkInStats = response.data.data;
-                console.log('Walk-in stats loaded:', this.walkInStats);
             } catch (error) {
                 console.error('Error fetching walk-in stats:', error);
             }
@@ -797,1145 +808,5 @@ export default {
 </script>
   
 <style scoped>
-/* Inherit all styles from MyAppointments.vue */
-.walk-ins-layout {
-    display: grid;
-    grid-template-columns: 250px 1fr;
-    height: 100vh;
-    background-color: #f9f7f4;
-}
-
-.main-area {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    background: #fff;
-}
-
-.main-content {
-    flex: 1;
-    padding: 24px;
-    overflow-y: auto;
-    margin-bottom: 20px;
-    box-sizing: border-box;
-}
-
-.walk-ins-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-}
-
-.walk-ins-header h1 {
-    font-size: 1.6rem;
-    color: var(--primary);
-    margin: 0;
-}
-
-.header-controls {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex: 1;
-    justify-content: flex-end;
-}
-
-.stats-info {
-    display: flex;
-    gap: 1rem;
-}
-
-.stat-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-radius: 25px;
-}
-
-.stat-label {
-    font-size: 0.9rem;
-    color: #6b7280;
-}
-
-.stat-number {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--primary);
-}
-
-.stat-number.total {
-    color: var(--primary);
-}
-
-.stat-number.active {
-    color: #10b981;
-}
-
-.search-container {
-    position: relative;
-    min-width: 280px;
-}
-
-.search-container .search-icon {
-    position: absolute;
-    left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #9ca3af;
-}
-
-.search-input {
-    width: 100%;
-    padding: 0.75rem 0.9rem 0.75rem 2.8rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 0.9rem;
-    transition: all 0.3s ease;
-    background: white;
-}
-
-.search-input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
-    outline: none;
-}
-
-.filter-add-row {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-}
-
-.filter-container {
-    min-width: 150px;
-}
-
-.filter-select {
-    padding: 0.6rem 2rem 0.6rem 1rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    background: white url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") no-repeat right 0.75rem center/16px 16px;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    cursor: pointer;
-    height: 45px;
-    width: 100%;
-    box-sizing: border-box;
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.filter-select:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
-    outline: none;
-}
-
-/* Loading State */
-.loading-state {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 800px;
-}
-
-.loading-spinner {
-    text-align: center;
-    color: var(--primary);
-}
-
-.loading-spinner i {
-    font-size: 2rem;
-    margin-bottom: 1rem;
-}
-
-/* Section Tabs */
-.section-tabs {
-    display: flex;
-    gap: 2rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.tab-btn {
-    padding: 1rem 0;
-    border: none;
-    background: transparent;
-    color: #6b7280;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-}
-
-.tab-btn:hover {
-    color: var(--primary);
-}
-
-.tab-btn.active {
-    color: var(--primary);
-    border-bottom: 2px solid var(--primary);
-}
-
-/* Walk-Ins Grid */
-.walk-ins-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-    gap: 1.5rem;
-}
-
-.walk-in-card {
-    background: white;
-    border-radius: 16px;
-    padding: 1.5rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
-    border-left: 4px solid #e9ecef;
-    display: flex;
-    flex-direction: column;
-    height: fit-content;
-}
-
-.walk-in-card:hover {
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-    transform: translateY(-4px);
-}
-
-.walk-in-card.pending {
-    border-left-color: #facc15;
-}
-
-.walk-in-card.in_progress {
-    border-left-color: #10b981;
-}
-
-.walk-in-card.completed {
-    border-left-color: var(--primary);
-}
-
-.walk-in-card.cancelled {
-    border-left-color: #ef4444;
-}
-
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 1rem;
-}
-
-.booking-id-row {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-}
-
-.booking-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    align-items: flex-start;
-}
-
-.booking-id {
-    background: var(--primary);
-    color: white;
-    padding: 0.5rem 1rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    display: inline-block;
-    width: fit-content;
-}
-
-.queue-number {
-    background: #d1fae5;
-    color: #047857;
-    padding: 0.25rem 0.5rem;
-    border-radius: 50px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    display: inline-block;
-    width: fit-content;
-    text-align: center;
-    /* margin-top: 0.25rem; */
-}
-
-.status-badge {
-    padding: 0.375rem 0.75rem;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.status-badge.pending {
-    background: #fef3c7;
-    color: #d97706;
-}
-
-.status-badge.in_progress {
-    background: #d1fae5;
-    color: #047857;
-}
-
-.status-badge.completed {
-    background: #EADDF0;
-    color: #623669;
-}
-
-.status-badge.cancelled {
-    background: #fee2e2;
-    color: #dc2626;
-}
-
-/* Pet Profile Section */
-.pet-profile {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-    padding: 0.5rem 0;
-    background: transparent;
-    border-radius: 12px;
-    border: none;
-}
-
-.pet-avatar {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    overflow: hidden;
-    border: none;
-    box-shadow: none;
-    position: relative;
-    flex-shrink: 0;
-}
-
-.pet-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    position: absolute;
-    top: 0;
-    left: 0;
-}
-
-.pet-placeholder {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, var(--primary), #8b5cf6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 1.5rem;
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: 50%;
-}
-
-.pet-details {
-    flex: 1;
-    min-width: 0;
-    /* padding: 0.25rem 0; */
-}
-
-.pet-name {
-    font-size: 1.1rem;
-    color: var(--primary);
-    margin: 0 0 0.4rem 0;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-.pet-info-row {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    margin-bottom: 0.5rem;
-    flex-wrap: nowrap;
-    line-height: 1.3;
-    height: auto;
-}
-
-.pet-species {
-    color: #6b7280;
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-transform: capitalize;
-}
-
-.separator {
-    color: #9ca3af;
-    font-weight: 500;
-    margin: 0 0.1rem;
-}
-
-.pet-breed {
-    color: #6b7280;
-    font-size: 0.85rem;
-}
-
-.pet-size-badge {
-    display: inline-block;
-    color: var(--primary);
-    background: #f3e5f5;
-    padding: 0.3rem 0.8rem;
-    border-radius: 50px;
-    font-size: 0.75rem;
-    font-weight: 500;
-}
-
-/* Card Content */
-.card-content {
-    flex: 1;
-    margin-bottom: 0.7rem;
-}
-
-
-/* Special Notes Styling */
-.special-notes {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    background: #f0f9ff;
-    border-radius: 8px;
-    border-left: 3px solid #3b82f6;
-    margin-bottom: 0.5rem;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.special-notes i {
-    color: #3b82f6;
-    font-size: 0.8rem;
-    /* margin-top: 0.1rem; */
-    flex-shrink: 0;
-}
-
-.special-notes span {
-    color: #374151;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    font-style: italic;
-    word-wrap: break-word;
-    flex: 1;
-}
-
-.price-info {
-    /* margin-bottom: 0.5rem; */
-    margin-top: 0.1rem;
-    font-weight: 700;
-}
-
-.service-info,
-.groomer-info,
-.price-info,
-.session-info,
-.photos-info {
-    font-size: 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 500;
-    color: var(--primary);
-}
-
-.service-info i,
-.groomer-info i,
-.price-info i,
-.session-info i,
-.photos-info i {
-    font-size: 0.8rem;
-    width: 16px;
-    color: #6b7280;
-}
-
-.datetime-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.date-item,
-.time-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: #374151;
-    font-size: 0.86rem;
-}
-
-.date-item i,
-.time-item i {
-    color: #6b7280;
-    width: 16px;
-}
-
-.session-info {
-    width: 100%;
-    max-width: 100%;
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    background: #d1fae5;
-    padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    border-left: 3px solid #10b981;
-}
-
-
-/* Card Actions */
-.card-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: auto;
-}
-
-.action-btn {
-    flex: 1;
-    min-width: max-content;
-    padding: 0.6rem 0.75rem;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.view-btn {
-    background: var(--primary);
-    color: white;
-}
-
-.view-btn:hover {
-    background: var(--primary-hover);
-}
-
-.action-btn.rate-btn {
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    border: 1px solid #f59e0b;
-    color: #ea580c;
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-.action-btn.rate-btn:hover {
-    background: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
-    border-color: #d97706;
-    color: #c2410c;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-/* Horizontal Rating Display */
-.rating-display-horizontal {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1rem;
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    border: 1px solid #f59e0b;
-    border-radius: 8px;
-    margin-bottom: 1rem;
-    box-shadow: 0 2px 4px rgba(245, 158, 11, 0.1);
-}
-
-.rating-info {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.rating-score {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #92400e;
-}
-
-.rating-max {
-    font-size: 1rem;
-    color: #78716c;
-    font-weight: 500;
-}
-
-.stars-horizontal {
-    display: flex;
-    gap: 0.15rem;
-    margin-left: 0.5rem;
-}
-
-.star-small {
-    font-size: 0.85rem;
-    color: #d1d5db;
-    transition: color 0.2s ease;
-}
-
-.star-small.filled {
-    color: #fbbf24;
-}
-
-.rating-label {
-    font-size: 0.85rem;
-    color: #92400e;
-    font-weight: 500;
-    font-style: italic;
-}
-
-/* Empty State */
-.empty-state {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 750px;
-    padding: 3rem 2rem;
-}
-
-.empty-state-content {
-    text-align: center;
-    max-width: 550px;
-}
-
-.empty-icon {
-    width: 160px;
-    height: 160px;
-    filter: grayscale(20%);
-    margin-bottom: 0.3rem;
-}
-
-.empty-state-content .title {
-    font-size: 1.5rem;
-    color: var(--primary);
-    margin-bottom: 0.3rem;
-    font-weight: 600;
-}
-
-.empty-state-content .subtitle {
-    color: #636e72;
-    margin-bottom: 1rem;
-    line-height: 1.5;
-}
-
-.primary-btn {
-    background-color: #623669;
-    color: white;
-    border: none;
-    padding: 0.75rem 1.5rem;
-    border-radius: 8px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    text-decoration: none;
-    display: inline-block;
-    font-size: 0.9rem;
-}
-
-.primary-btn:hover {
-    background-color: #502d56;
-}
-
-.secondary-btn {
-    border: 1px solid #623669;
-    color: #623669;
-    background-color: #fff;
-    padding: 0.75rem 1.5rem;
-    border-radius: 8px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    text-decoration: none;
-    display: inline-block;
-}
-
-.secondary-btn:hover {
-    background-color: #f0e6f3;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 1rem;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
-.plus-green {
-    color: #10b981;
-    /* Tailwind emerald-500 / green */
-    /* font-weight: bold; */
-    margin: 0 4px;
-}
-
-/* Mobile Responsive */
-@media (max-width: 900px) {
-    .walk-ins-layout {
-        grid-template-columns: 1fr;
-    }
-
-    .main-content {
-        padding: 16px;
-    }
-
-    .walk-ins-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 16px;
-    }
-
-    .walk-ins-header h1 {
-        text-align: center;
-        margin-bottom: 0;
-    }
-
-    .header-controls {
-        flex-direction: column;
-        gap: 12px;
-        width: 100%;
-    }
-
-    .stats-info {
-        justify-content: center;
-    }
-
-    .search-container {
-        width: 100%;
-        min-width: auto;
-    }
-
-    .search-input {
-        width: 100%;
-    }
-
-    .filter-add-row {
-        flex-direction: row;
-        gap: 12px;
-        width: 100%;
-    }
-
-    .filter-container {
-        flex: 1;
-        min-width: auto;
-    }
-
-    .filter-select {
-        width: 100%;
-    }
-
-    .section-tabs {
-        gap: 1.5rem;
-        /* justify-content: flex-start;  */
-        /* overflow-x: auto; */
-    }
-
-    .walk-ins-grid {
-        grid-template-columns: 1fr;
-        gap: 1rem;
-    }
-
-    .action-buttons {
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .primary-btn,
-    .secondary-btn {
-        width: 100%;
-        max-width: 280px;
-    }
-}
-
-@media (max-width: 768px) {
-    .main-content {
-        padding: 16px;
-    }
-
-    .walk-ins-header h1 {
-        font-size: 1.4rem;
-    }
-
-    .stats-info {
-        gap: 0.75rem;
-    }
-
-    .stat-item {
-        padding: 0.6rem 0.8rem;
-        flex: 1;
-        max-width: 140px;
-        justify-content: center;
-    }
-
-    .stat-label {
-        font-size: 0.85rem;
-    }
-
-    .stat-number {
-        font-size: 1rem;
-    }
-
-    .pet-profile {
-        padding: 0.5rem 0;
-    }
-
-    .pet-avatar {
-        width: 50px;
-        height: 50px;
-    }
-
-    .pet-name {
-        font-size: 1rem;
-        margin-bottom: 0.3rem;
-    }
-
-    .pet-info-row {
-        margin-bottom: 0.4rem;
-        gap: 0.3rem;
-    }
-
-    .pet-size-badge {
-        padding: 0.25rem 0.6rem;
-        margin-top: 0.05rem;
-    }
-
-    .empty-state {
-        min-height: 60vh;
-        padding: 2rem 1rem;
-    }
-
-    .empty-icon {
-        width: 140px;
-        height: 140px;
-    }
-
-    .empty-state-content .title {
-        font-size: 1.3rem;
-    }
-
-    .empty-state-content .subtitle {
-        font-size: 0.9rem;
-    }
-
-    .action-btn {
-        padding: 0.5rem 0.6rem;
-        font-size: 0.75rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .main-content {
-        padding: 12px;
-    }
-
-    .walk-ins-header h1 {
-        font-size: 1.3rem;
-    }
-
-    .stats-info {
-        gap: 0.5rem;
-    }
-
-    .stat-item {
-        padding: 0.5rem 0.6rem;
-        max-width: 120px;
-    }
-
-    .stat-label {
-        font-size: 0.8rem;
-    }
-
-    .stat-number {
-        font-size: 0.95rem;
-    }
-
-    .search-input,
-    .filter-select {
-        padding: 0.6rem 0.8rem;
-        font-size: 0.85rem;
-    }
-
-    .search-input {
-        padding-left: 2.5rem;
-    }
-
-    .tab-btn {
-        font-size: 0.8rem;
-        gap: 0.375rem;
-    }
-
-    .tab-btn i {
-        font-size: 0.8rem;
-    }
-
-    .walk-in-card {
-        padding: 1.25rem;
-    }
-
-    .booking-id {
-        padding: 0.4rem 0.8rem;
-        font-size: 0.8rem;
-    }
-
-    .status-badge {
-        padding: 0.3rem 0.6rem;
-        font-size: 0.7rem;
-    }
-
-    .pet-profile {
-        gap: 0.75rem;
-        padding: 0.4rem 0;
-    }
-
-    .pet-avatar {
-        width: 45px;
-        height: 45px;
-    }
-
-    .pet-name {
-        font-size: 0.95rem;
-        margin-bottom: 0.25rem;
-    }
-
-    .pet-info-row {
-        gap: 0.25rem;
-        margin-bottom: 0.35rem;
-    }
-
-    .separator {
-        margin: 0 0.05rem;
-    }
-
-    .pet-species,
-    .pet-breed {
-        font-size: 0.8rem;
-    }
-
-    .pet-size-badge {
-        padding: 0.2rem 0.5rem;
-        font-size: 0.7rem;
-        margin-top: 0;
-    }
-
-    .service-info,
-    .groomer-info,
-    .price-info {
-        font-size: 0.9rem;
-    }
-
-    .date-item,
-    .time-item {
-        font-size: 0.85rem;
-    }
-
-    .action-btn {
-        padding: 0.45rem 0.4rem;
-        font-size: 0.7rem;
-        gap: 0.25rem;
-    }
-
-    .action-btn i {
-        font-size: 0.9rem;
-    }
-
-    .empty-state {
-        min-height: 50vh;
-        padding: 1.5rem 1rem;
-    }
-
-    .empty-icon {
-        width: 120px;
-        height: 120px;
-    }
-
-    .empty-state-content .title {
-        font-size: 1.2rem;
-    }
-
-    .empty-state-content .subtitle {
-        font-size: 0.85rem;
-    }
-
-    .primary-btn,
-    .secondary-btn {
-        padding: 0.8rem 1.5rem;
-        font-size: 0.9rem;
-        width: 100%;
-    }
-
-    .action-buttons {
-        gap: 0.75rem;
-    }
-}
-
-@media (max-width: 375px) {
-    .main-content {
-        padding: 8px;
-    }
-
-    .walk-ins-header h1 {
-        font-size: 1.2rem;
-    }
-
-    .stat-item {
-        padding: 0.45rem 0.5rem;
-    }
-
-    .stat-label {
-        font-size: 0.75rem;
-    }
-
-    .stat-number {
-        font-size: 0.9rem;
-    }
-
-    .search-input,
-    .filter-select {
-        padding: 0.55rem 0.7rem;
-        font-size: 0.8rem;
-    }
-
-    .search-input {
-        padding-left: 2.3rem;
-    }
-
-    .search-container .search-icon {
-        left: 0.8rem;
-        font-size: 0.9rem;
-    }
-
-    .tab-btn {
-        padding: 0.45rem 0.8rem;
-        font-size: 0.75rem;
-    }
-
-    .walk-in-card {
-        padding: 1rem;
-    }
-
-    .booking-id {
-        padding: 0.35rem 0.7rem;
-        font-size: 0.75rem;
-    }
-
-    .queue-number {
-        padding: 0.2rem 0.4rem;
-        font-size: 0.7rem;
-    }
-
-    .status-badge {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.65rem;
-    }
-
-    .pet-profile {
-        gap: 0.6rem;
-        padding: 0.3rem 0;
-    }
-
-    .pet-avatar {
-        width: 40px;
-        height: 40px;
-    }
-
-    .pet-placeholder i {
-        font-size: 1.2rem;
-    }
-
-    .pet-name {
-        font-size: 0.9rem;
-        margin-bottom: 0.2rem;
-    }
-
-    .pet-info-row {
-        gap: 0.2rem;
-        margin-bottom: 0.3rem;
-    }
-
-    .pet-species,
-    .pet-breed {
-        font-size: 0.75rem;
-    }
-
-    .separator {
-        margin: 0;
-    }
-
-    .pet-size-badge {
-        font-size: 0.7rem;
-        padding: 0.15rem 0.4rem;
-        margin-top: 0;
-    }
-
-    .service-info,
-    .groomer-info,
-    .price-info {
-        font-size: 0.85rem;
-    }
-
-    .date-item,
-    .time-item {
-        font-size: 0.8rem;
-    }
-
-    .session-info,
-    .photos-info {
-        padding: 0.4rem 0.6rem;
-        font-size: 0.8rem;
-    }
-
-    .card-actions {
-        gap: 0.3rem;
-    }
-
-    .action-btn {
-        padding: 0.4rem 0.3rem;
-        font-size: 0.65rem;
-        min-width: 80px;
-    }
-
-    .action-btn i {
-        font-size: 0.85rem;
-    }
-
-    .empty-icon {
-        width: 100px;
-        height: 100px;
-    }
-
-    .empty-state-content .title {
-        font-size: 1.1rem;
-    }
-
-    .empty-state-content .subtitle {
-        font-size: 0.8rem;
-        line-height: 1.4;
-    }
-
-    .primary-btn,
-    .secondary-btn {
-        padding: 0.7rem 1.2rem;
-        font-size: 0.85rem;
-    }
-
-    .action-buttons {
-        gap: 0.5rem;
-    }
-}</style>
+@import "@/assets/css/pet_owner/views/my-walk-ins.css";
+</style>

@@ -1,13 +1,16 @@
+<!-- src/views/landing_page/GroomingServices.vue -->
 <template>
-  <div class="grooming-services-page">
+  <div>
     <Navbar />
-    <section class="services-content">
+    
+    <section class="services">
       <div class="container">
-        <h1 class="page-title">All Grooming Services</h1>
-        <p class="page-subtitle">Complete care for your beloved pets</p>
+        <h2 class="section-title animate-on-scroll" data-animation="fade-up">
+          <span>All Grooming Services</span>
+        </h2>
 
         <!-- Search and filter controls -->
-        <div class="services-controls">
+        <div class="services-controls animate-on-scroll" data-animation="fade-up" data-delay="200">
           <div class="search-container">
             <i class="fas fa-search search-icon-left"></i>
             <input type="text" v-model="searchQuery" placeholder="Search services..." class="search-input">
@@ -22,52 +25,64 @@
           </div>
         </div>
 
-       <!-- Services Grid -->
-<div class="services-grid" v-if="paginatedServices.length > 0">
-  <div
-    v-for="(service, index) in paginatedServices"
-    :key="service.id"
-    class="service-card"
-    :class="{ 'animate-in': isVisible(index) }"
-    :ref="el => setCardRef(el, index)"
-    @click="openPricingModal(service)"
-  >
-    <div class="card-image">
-      <img :src="getImageUrl(service.image_url)" alt="Service image">
-    </div>
-    <div class="card-body">
-      <h3>{{ service.name }}</h3>
-      <p class="description">{{ service.description }}</p>
-      <div class="price-range">₱{{ service.price_xs }} ~ ₱{{ service.price_xxl }}</div>
-      <div class="duration">
-        <i class="fas fa-clock"></i> {{ service.time_description }}
-      </div>
-      <div class="pricing-btn-container">
-        <button class="view-pricing-btn" @click.stop="openPricingModal(service)">
-          View Pricing Details
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+        <!-- Services Grid or Loading State -->
+        <div v-if="!loading && filteredServices.length > 0" class="services-grid">
+          <div v-for="(service, index) in filteredServices" :key="service.id" class="service-card animate-on-scroll"
+            :data-animation="index % 2 === 0 ? 'slide-left' : 'slide-right'" :data-delay="index * 100"
+            @click="navigateToService(service)">
+            <!-- Badge -->
+            <div v-if="service.badge" class="service-badge" :class="getBadgeClass(service.badge)">
+              {{ service.badge }}
+            </div>
+            <div class="card-image">
+              <img :src="getImageUrl(service.image_url)" alt="Service image">
+            </div>
+            <div class="card-body">
+              <h3>{{ service.name }}</h3>
+              <!-- Star Rating -->
+              <div v-if="service.total_reviews > 0" class="service-rating">
+                <div class="stars">
+                  <i v-for="star in 5" :key="star" 
+                    class="fa-star" 
+                    :class="star <= Math.round(service.average_rating) ? 'fas' : 'far'">
+                  </i>
+                </div>
+                <span class="rating-text">{{ service.average_rating }} ({{ service.total_reviews }} reviews)</span>
+              </div>
+              <p class="description">{{ service.description }}</p>
+              <div class="price-range">₱{{ formatPrice(service.price_xs) }} ~ ₱{{ formatPrice(service.price_xxl) }}</div>
+              <div class="duration">
+                <i class="fas fa-clock"></i> {{ service.time_description }}
+              </div>
+              <div class="pricing-btn-container">
+                <button class="view-pricing-btn" @click.stop="openPricingModal(service)">
+                  <i class="fas fa-tag"></i> Pricing Details
+                </button>
+                <button class="book-now-btn" @click.stop="handleBookNow(service)">
+                  <i class="fa-solid fa-paw"></i> Book Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
 
-<!-- Pagination -->
-<Pagination
-  v-if="filteredServices.length > 0"
-  :totalItems="filteredServices.length"
-  :itemsPerPage="itemsPerPage"
-  :currentPage="currentPage"
-  :itemLabel="'grooming services'"
-  @page-changed="handlePageChange"
-/>
+        <!-- Loading Spinner -->
+        <div v-else-if="loading || apiError" class="spinner-overlay">
+          <div class="spinner"></div>
+          <p>Loading services...</p>
+        </div>
 
-        <!-- Empty state -->
-        <div v-else class="empty-search-state">
+        <!-- Empty state when no services found -->
+        <div v-else class="empty-search-state animate-on-scroll" data-animation="fade-up">
           <div class="empty-state-content">
             <img src="/search-empty.png" alt="No results" class="empty-icon" />
             <h3 class="title">No matching services found</h3>
-            <p class="subtitle">Try adjusting your search or browse all available services.</p>
-            <button @click="clearSearch" class="primary-btn">Clear Search</button>
+            <p class="subtitle">
+              Try adjusting your search or browse all available services.
+            </p>
+            <button @click="clearSearch" class="primary-btn">
+              Clear Search
+            </button>
           </div>
         </div>
 
@@ -77,47 +92,50 @@
             <button class="close-modal" @click="closePricingModal">
               <i class="fas fa-times"></i>
             </button>
+
             <h3 class="pricing-title"><i class="fa-solid fa-paw"></i> {{ selectedService.name }} Pricing</h3>
+
             <div class="pricing-table">
               <div class="pricing-row">
                 <span>Extra Small (XS)</span>
-                <span>₱{{ selectedService.price_xs }}</span>
+                <span>₱{{ formatPrice(selectedService.price_xs) }}</span>
               </div>
               <div class="pricing-row">
                 <span>Small</span>
-                <span>₱{{ selectedService.price_small }}</span>
+                <span>₱{{ formatPrice(selectedService.price_small) }}</span>
               </div>
               <div class="pricing-row">
                 <span>Medium</span>
-                <span>₱{{ selectedService.price_medium }}</span>
+                <span>₱{{ formatPrice(selectedService.price_medium) }}</span>
               </div>
               <div class="pricing-row">
                 <span>Large</span>
-                <span>₱{{ selectedService.price_large }}</span>
+                <span>₱{{ formatPrice(selectedService.price_large) }}</span>
               </div>
               <div class="pricing-row">
                 <span>Extra Large (XL)</span>
-                <span>₱{{ selectedService.price_xl }}</span>
+                <span>₱{{ formatPrice(selectedService.price_xl) }}</span>
               </div>
               <div class="pricing-row">
                 <span>XXL</span>
-                <span>₱{{ selectedService.price_xxl }}</span>
+                <span>₱{{ formatPrice(selectedService.price_xxl) }}</span>
               </div>
             </div>
+
+            <!-- Size Guide Link -->
             <div class="size-guide-container">
               <a href="#" @click.prevent="showSizeGuide = true" class="size-guide-link">
                 Size Guide <i class="fa-solid fa-circle-question"></i>
               </a>
             </div>
           </div>
-
           <!-- Size Guide Modal -->
           <div class="modal-overlay" v-if="showSizeGuide" @click="showSizeGuide = false">
             <div class="modal-content size-guide-modal" @click.stop>
               <button class="close-modal" @click="showSizeGuide = false">
                 <i class="fas fa-times"></i>
               </button>
-              <h3 class="size-guide-title">Size Guide</h3>
+              <h3 class="size-guide-title"> Size Guide </h3>
               <table class="size-table">
                 <thead>
                   <tr>
@@ -157,6 +175,7 @@
         </div>
       </div>
     </section>
+
     <Footer />
   </div>
 </template>
@@ -165,14 +184,12 @@
 import axios from 'axios';
 import Navbar from '@/components/landing_page/Navbar.vue';
 import Footer from '@/components/landing_page/Footer.vue';
-import Pagination from '@/components/Pagination.vue';
 
 export default {
   name: 'GroomingServices',
   components: {
     Navbar,
-    Footer,
-    Pagination
+    Footer
   },
   data() {
     return {
@@ -180,6 +197,7 @@ export default {
       searchQuery: '',
       selectedCategory: '',
       loading: true,
+      apiError: false,
       showSizeGuide: false,
       showPricingModal: false,
       selectedService: {
@@ -190,11 +208,7 @@ export default {
         price_large: 0,
         price_xl: 0,
         price_xxl: 0
-      },
-      cardRefs: [],
-      visibleCards: [],
-      currentPage: 1,
-      itemsPerPage: 15
+      }
     }
   },
   computed: {
@@ -220,84 +234,37 @@ export default {
       }
 
       return filtered;
-    },
-    paginatedServices() {
-      const start = (this.currentPage - 1) * this.itemsPerPage;
-      const end = start + this.itemsPerPage;
-      return this.filteredServices.slice(start, end);
-    }
-  },
-  watch: {
-    filteredServices() {
-      this.currentPage = 1;
-      this.$nextTick(() => {
-        this.visibleCards = [];
-        this.observeCards();
-      });
-    },
-    paginatedServices() {
-      this.$nextTick(() => {
-        this.visibleCards = [];
-        this.observeCards();
-      });
     }
   },
   async created() {
     await this.fetchServices();
   },
   mounted() {
-    this.observeCards();
-    window.addEventListener('scroll', this.handleScroll);
+    this.setupScrollAnimations();
   },
-  beforeUnmount() {
-    window.removeEventListener('scroll', this.handleScroll);
-    if (this.observer) {
-      this.observer.disconnect();
-    }
+  updated() {
+    this.$nextTick(() => {
+      this.setupScrollAnimations();
+    });
   },
   methods: {
-    setCardRef(el, index) {
-      if (el) {
-        this.cardRefs[index] = el;
-      }
-    },
-    isVisible(index) {
-      return this.visibleCards.includes(index);
-    },
-    observeCards() {
-      if (this.observer) {
-        this.observer.disconnect();
-      }
-
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            const index = this.cardRefs.indexOf(entry.target);
-            if (entry.isIntersecting && index !== -1) {
-              if (!this.visibleCards.includes(index)) {
-                this.visibleCards.push(index);
-              }
-            }
-          });
-        },
-        {
-          threshold: 0.1,
-          rootMargin: '0px 0px -50px 0px'
-        }
-      );
-
-      this.cardRefs.forEach((card) => {
-        if (card) {
-          this.observer.observe(card);
-        }
-      });
-    },
-    handleScroll() {
-      // Trigger observation check
+    navigateToService(service) {
+      this.$router.push(`/services/${service.id}`);
     },
     getImageUrl(imagePath) {
       if (!imagePath) return '/default-service.jpg';
-      return imagePath.startsWith('http') ? imagePath : `http://localhost:3000${imagePath}`;
+
+      const apiBase = window.location.hostname === 'localhost'
+        ? 'http://localhost:3000'
+        : 'http://10.179.192.60:3000';
+
+      return imagePath.startsWith('http')
+        ? imagePath
+        : `${apiBase}${imagePath}`;
+    },
+    getBadgeClass(badge) {
+      if (!badge) return '';
+      return badge.toLowerCase().replace(/\s+/g, '-');
     },
     openPricingModal(service) {
       this.selectedService = {
@@ -314,54 +281,98 @@ export default {
     closePricingModal() {
       this.showPricingModal = false;
     },
+    formatPrice(price) {
+      const num = Number(price);
+      if (isNaN(num)) return price;
+      return num.toLocaleString('en-PH', { maximumFractionDigits: 0 });
+    },
     async fetchServices() {
       try {
         this.loading = true;
-        const res = await axios.get('http://localhost:3000/api/services');
+        this.apiError = false;
+
+        const apiBase = window.location.hostname === 'localhost'
+          ? 'http://localhost:3000'
+          : 'http://10.179.192.60:3000';
+
+        const res = await axios.get(`${apiBase}/api/services`);
         this.services = res.data.data || [];
       } catch (error) {
         console.error("Fetch services error:", error);
+        this.apiError = true;
         this.services = [];
       } finally {
         this.loading = false;
+      }
+    },
+    handleBookNow(service) {
+      const isLoggedIn = !!localStorage.getItem('authToken');
+
+      if (isLoggedIn) {
+        this.$router.push({
+          path: '/book-appointment',
+          query: { serviceId: service.id }
+        });
+      } else {
+        this.$router.push({
+          path: '/login',
+          query: {
+            redirect: '/book-appointment',
+            serviceId: service.id,
+            message: 'Please log in to book a grooming appointment.'
+          }
+        });
       }
     },
     clearSearch() {
       this.searchQuery = '';
       this.selectedCategory = '';
     },
-    handlePageChange(page) {
-      this.currentPage = page;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    setupScrollAnimations() {
+      const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const element = entry.target;
+            const delay = element.dataset.delay || 0;
+
+            setTimeout(() => {
+              element.classList.add('animate-visible');
+            }, delay);
+
+            observer.unobserve(element);
+          }
+        });
+      }, observerOptions);
+
+      const animateElements = this.$el.querySelectorAll('.animate-on-scroll');
+      animateElements.forEach(el => {
+        el.classList.remove('animate-visible');
+        observer.observe(el);
+      });
     }
   }
 }
 </script>
 
 <style scoped>
-.grooming-services-page {
-  min-height: 100vh;
+.services {
+  padding: 120px 0;
+  scroll-margin-top: 80px;
   background-color: var(--secondary);
 }
 
-.services-content {
-  padding: 6rem 0 4rem;
+.section-title {
+  margin-top: 0;
+  margin-bottom: 2rem;
 }
 
-.page-title {
-  text-align: center;
-  font-size: 2.5rem;
-  font-weight: 700;
+.section-title span {
   color: var(--primary);
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.page-subtitle {
-  text-align: center;
-  font-size: 1.1rem;
-  color: #666;
-  margin-bottom: 1.5rem;
 }
 
 .services-controls {
@@ -388,7 +399,8 @@ export default {
   transition: all 0.3s ease;
 }
 
-.search-input:focus {
+.search-input:focus,
+.search-input:hover {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
@@ -413,6 +425,8 @@ export default {
   border-radius: 25px;
   font-size: 0.9rem;
   background: white url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") no-repeat right 1rem center/16px 16px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
   appearance: none;
   cursor: pointer;
   height: 50px;
@@ -420,7 +434,8 @@ export default {
   transition: all 0.3s ease;
 }
 
-.category-select:focus {
+.category-select:focus,
+.category-select:hover {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(107, 70, 193, 0.1);
@@ -439,20 +454,10 @@ export default {
   overflow: hidden;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(30px);
-}
-
-.service-card.animate-in {
-  animation: fadeInUp 0.6s ease forwards;
-}
-
-@keyframes fadeInUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .service-card:hover {
@@ -460,9 +465,83 @@ export default {
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
 }
 
+.service-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  padding: 0.3rem 0.8rem;
+  border-radius: 15px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  z-index: 2;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.service-badge.most-popular {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+}
+
+.service-badge.trending {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+}
+
+.service-badge.new {
+  background: linear-gradient(135deg, #27ae60, #2ecc71);
+}
+
+.service-badge.most-popular::before {
+  content: "\f005";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+
+.service-badge.trending::before {
+  content: "\f06d";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+
+.service-badge.new::before {
+  content: "\f0e7";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  margin-right: 5px;
+}
+
+.service-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.service-rating .stars {
+  display: flex;
+  gap: 2px;
+}
+
+.service-rating .stars i {
+  color: #ffc107;
+  font-size: 0.85rem;
+}
+
+.service-rating .stars i.far {
+  color: #ddd;
+}
+
+.service-rating .rating-text {
+  font-size: 0.85rem;
+  color: #666;
+}
+
 .card-image {
   height: 200px;
   overflow: hidden;
+  position: relative;
 }
 
 .card-image img {
@@ -478,6 +557,9 @@ export default {
 
 .card-body {
   padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
 }
 
 .card-body h3 {
@@ -492,13 +574,14 @@ export default {
   font-size: 0.95rem;
   margin-bottom: 1.2rem;
   line-height: 1.5;
+  flex-grow: 1;
 }
 
 .price-range {
   font-weight: 600;
   color: var(--primary);
   font-size: 1.1rem;
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.5rem;
 }
 
 .duration {
@@ -507,7 +590,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.8rem;
+  margin-bottom: 1rem;
 }
 
 .duration i {
@@ -517,22 +600,48 @@ export default {
 .pricing-btn-container {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0;
 }
 
 .view-pricing-btn {
+  flex: 1;
   background: none;
-  border: none;
+  border: 1px solid var(--primary);
   color: var(--primary);
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 4px;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.5rem;
+  border-radius: 50px;
   transition: all 0.2s ease;
+  text-align: center;
 }
 
 .view-pricing-btn:hover {
-  color: var(--primary-hover);
-  text-decoration: underline;
+  background-color: rgba(107, 70, 193, 0.1);
+}
+
+.view-pricing-btn i,
+.book-now-btn i {
+  font-size: 0.8rem;
+}
+
+.book-now-btn {
+  flex: 1;
+  background: var(--primary);
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.5rem;
+  border-radius: 50px;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.book-now-btn:hover {
+  background: var(--primary-hover);
 }
 
 .empty-search-state {
@@ -552,6 +661,7 @@ export default {
   width: 140px;
   height: 140px;
   margin: 0 auto 2rem;
+  filter: grayscale(20%);
 }
 
 .empty-state-content .title {
@@ -583,7 +693,79 @@ export default {
   transform: translateY(-2px);
 }
 
-/* Modal Styles */
+.pricing-title {
+  background: var(--primary);
+  border: none;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 25px;
+  text-align: center;
+  font-size: 1rem;
+  display: inline-block;
+  font-weight: 500;
+}
+
+.size-guide-container {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.size-guide-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.2s;
+}
+
+.size-guide-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.size-guide-link i {
+  font-size: 0.8rem;
+}
+
+.size-guide-modal {
+  max-width: 400px;
+}
+
+.size-guide-title {
+  color: var(--primary);
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.size-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.size-table th,
+.size-table td {
+  padding: 10px;
+  text-align: center;
+  border: 1px solid #ddd;
+}
+
+.size-table th {
+  background-color: #f5f5f5;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.size-table tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+
+.size-table tr:hover {
+  background-color: #f0f0f0;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -627,19 +809,10 @@ export default {
   color: #333;
 }
 
-.pricing-title {
-  background-color: #E7EC57;
-  color: #623669;
-  padding: 10px 20px;
-  border-radius: 25px;
-  text-align: center;
-  font-size: 1rem;
-  display: inline-block;
-}
-
 .pricing-table {
-  margin-top: 1.3rem;
+  margin-top: 1.5rem;
   width: 100%;
+  color: var(--primary);
 }
 
 .pricing-row {
@@ -663,60 +836,32 @@ export default {
   color: var(--primary);
 }
 
-.size-guide-container {
-  text-align: center;
-  margin-top: 1.5rem;
-}
-
-.size-guide-link {
-  color: #623669;
-  text-decoration: none;
-  font-size: 0.9rem;
-  display: inline-flex;
+.spinner-overlay {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  transition: color 0.2s;
+  justify-content: center;
+  min-height: 400px;
+  gap: 20px;
 }
 
-.size-guide-link:hover {
-  color: var(--primary);
-  text-decoration: underline;
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
 }
 
-.size-guide-modal {
-  max-width: 400px;
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
-.size-guide-title {
-  color: #623669;
-  text-align: center;
-  margin-bottom: 1.5rem;
-}
-
-.size-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 1rem;
-}
-
-.size-table th,
-.size-table td {
-  padding: 10px;
-  text-align: center;
-  border: 1px solid #ddd;
-}
-
-.size-table th {
-  background-color: #f5f5f5;
-  font-weight: 600;
-}
-
-.size-table tr:nth-child(even) {
-  background-color: #f9f9f9;
-}
-
-.size-table tr:hover {
-  background-color: #f0f0f0;
+.spinner-overlay p {
+  color: #666;
+  font-size: 1rem;
 }
 
 @keyframes fadeIn {
@@ -735,33 +880,101 @@ export default {
   }
 }
 
+.animate-on-scroll {
+  opacity: 0;
+  transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.animate-on-scroll[data-animation="fade-up"] {
+  transform: translateY(50px);
+}
+
+.animate-on-scroll[data-animation="slide-left"] {
+  transform: translateX(-50px);
+}
+
+.animate-on-scroll[data-animation="slide-right"] {
+  transform: translateX(50px);
+}
+
+.animate-on-scroll.animate-visible {
+  opacity: 1;
+  transform: translateY(0) translateX(0);
+}
+
+.animate-visible.service-card:hover {
+  transform: translateY(-12px) scale(1.02);
+}
+
 @media (max-width: 768px) {
-  .page-title {
+  .services {
+    padding: 60px 0;
+  }
+
+  .section-title {
     font-size: 2rem;
-  }
-
-  .page-subtitle {
-    font-size: 1rem;
-  }
-
-  .services-content {
-    padding: 4rem 0 2rem;
+    margin-bottom: 2rem;
   }
 
   .services-controls {
     flex-direction: column;
     gap: 1rem;
+    margin-bottom: 2rem;
   }
 
-  .search-input,
+  .search-input {
+    width: 100%;
+    max-width: 300px;
+  }
+
   .category-select {
     width: 100%;
     max-width: 300px;
+    min-width: auto;
   }
 
   .services-grid {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+
+  .service-card {
+    margin: 0 1rem;
+  }
+
+  .animate-on-scroll[data-animation="slide-left"],
+  .animate-on-scroll[data-animation="slide-right"] {
+    transform: translateY(30px);
+  }
+}
+
+@media (max-width: 480px) {
+  .card-body {
+    padding: 1rem;
+  }
+
+  .card-body h3 {
+    font-size: 1.2rem;
+  }
+
+  .description {
+    font-size: 0.9rem;
+  }
+
+  .animate-on-scroll {
+    transition-duration: 0.6s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-on-scroll {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .service-card:hover {
+    transform: translateY(-4px);
   }
 }
 </style>

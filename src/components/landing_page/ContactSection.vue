@@ -75,48 +75,48 @@ export default {
   },
   methods: {
     async submitForm() {
-      if (this.isSubmitting) return;
+  if (this.isSubmitting) return;
 
-      this.isSubmitting = true;
+  this.isSubmitting = true;
 
-      try {
-        const response = await axios.post('http://localhost:3000/api/contact', this.form);
+  try {
+    const apiBase =
+      window.location.hostname === 'localhost'
+        ? 'http://localhost:3000'
+        : 'http://10.179.192.60:3000'; // your local IP
 
-        if (response.data.success) {
-          Swal.fire({
-            icon: 'success',
-            title: 'Message Sent!',
-            text: 'Thank you for contacting us. We will get back to you soon.',
-            confirmButtonColor: '#623669'
-          });
+    const response = await axios.post(`${apiBase}/api/contact`, this.form);
 
-          this.form = {
-            name: '',
-            email: '',
-            subject: '',
-            message: ''
-          };
-        } else {
-          Swal.fire({
-            icon: 'error',
-            title: 'Failed to Send',
-            text: 'Please try again later.',
-            confirmButtonColor: '#d33'
-          });
-        }
-      } catch (error) {
-        console.error(error);
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'An error occurred while sending your message. Please try again later.',
-          confirmButtonColor: '#d33'
-        });
-      } finally {
-        this.isSubmitting = false;
-      }
-    },
+    if (response.data.success) {
+      Swal.fire({
+        icon: 'success',
+        title: 'Message Sent!',
+        text: 'Thank you for contacting us. We will get back to you soon.',
+        confirmButtonColor: '#623669'
+      });
 
+      this.form = { name: '', email: '', subject: '', message: '' };
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'Failed to Send',
+        text: 'Please try again later.',
+        confirmButtonColor: '#d33'
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    Swal.fire({
+      icon: 'error',
+      title: 'Error',
+      text: 'An error occurred while sending your message. Please try again later.',
+      confirmButtonColor: '#d33'
+    });
+  } finally {
+    this.isSubmitting = false;
+  }
+}
+,
     setupIntersectionObserver() {
       this.observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -137,186 +137,5 @@ export default {
 </script>
 
 <style scoped>
-
-.contact {
-  padding: 50px 0;
-  background-color: var(--secondary);
-  scroll-margin-top: 80px;
-}
-
-.section-title {
-  margin-top: 0;
-  margin-bottom: 2rem;
-}
-.form-group.floating-label-group {
-  position: relative;
-  margin-bottom: 30px;
-}
-
-.floating-label-group input,
-.floating-label-group textarea {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  font-size: 15px;
-  background: white;
-  transition: all 0.3s ease;
-}
-
-.floating-label-group label {
-  position: absolute;
-  left: 15px;
-  top: 15px;
-  color: #999;
-  font-size: smaller;
-  pointer-events: none;
-  transition: all 0.3s ease;
-  background: transparent;
-}
-
-.floating-label-group input:focus,
-.floating-label-group textarea:focus {
-  border-color: var(--primary);
-  outline: none;
-}
-
-.floating-label-group input:focus + label,
-.floating-label-group textarea:focus + label,
-.floating-label-group input:not(:placeholder-shown) + label,
-.floating-label-group textarea:not(:placeholder-shown) + label {
-  top: -10px;
-  left: 10px;
-  font-size: 12px;
-  color: var(--primary);
-  background: white;
-  padding: 0 5px;
-}
-
-.floating-label-group input::placeholder,
-.floating-label-group textarea::placeholder {
-  color: transparent;
-}
-
-
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.contact-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 50px;
-}
-
-.contact-info {
-  order: 1;
-}
-
-.contact-form {
-  order: 2;
-}
-
-.contact-info h3 {
-  font-size: 1.8rem;
-  margin-bottom: 30px;
-  color: var(--primary);
-}
-
-.map-container {
-  margin-bottom: 25px;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-.contact-form .form-group {
-  margin-bottom: 20px;
-}
-
-.contact-form input,
-.contact-form textarea {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #ddd;
-  border-radius: 5px;
-  font-size: 15px;
-  transition: all 0.3s ease;
-}
-
-.contact-form input:focus,
-.contact-form textarea:focus {
-  border-color: var(--primary);
-  outline: none;
-  box-shadow: 0 0 10px rgba(108, 99, 255, 0.1);
-}
-
-.contact-form textarea {
-  resize: vertical;
-}
-
-.contact-form button {
-  width: 100%;
-}
-
-.btn {
-  font-size: smaller;
-  transition: background 0.3s ease;
-}
-
-.btn:hover {
-  background: #7a4484;
-}
-
-.btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.animate-title {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s ease-out;
-}
-
-.animate-info {
-  opacity: 0;
-  transform: translateX(-30px);
-  transition: all 0.8s ease-out 0.2s;
-}
-
-.animate-form {
-  opacity: 0;
-  transform: translateX(30px);
-  transition: all 0.8s ease-out 0.4s;
-}
-
-.animate-title.animate,
-.animate-info.animate,
-.animate-form.animate {
-  opacity: 1;
-  transform: translate(0);
-}
-
-@media (max-width: 768px) {
-  .contact-content {
-    grid-template-columns: 1fr;
-  }
-
-  .contact-info,
-  .contact-form {
-    order: initial;
-  }
-
-  .map-container {
-    height: 250px;
-  }
-
-  .animate-info,
-  .animate-form {
-    transform: translateY(30px);
-  }
-}
+@import "@/assets/css/landing_page/components/contact-section.css";
 </style>

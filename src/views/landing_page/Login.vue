@@ -4,8 +4,8 @@
     <div class="login-outer">
       <div class="login-card" ref="loginCard">
         <div class="login-left" :style="animationStyle(0)">
-          <img src="/logo.png" alt="Mimi's Pet Grooming Logo" class="login-logo" />
-          <h1 class="welcome-title">Welcome Back to Mimi's Pet Grooming!</h1>
+          <img :src="logoUrl" alt="Pet Grooming Logo" class="login-logo" />
+          <h1 class="welcome-title">Welcome Back to {{ shopName }}!</h1>
           <p class="welcome-desc">
             Log in to manage your pet's grooming appointments, track visit history, and stay updated with exclusive
             offers! ✨
@@ -21,7 +21,11 @@
         <div class="login-right" :style="animationStyle(1)">
           <div class="login-form-box">
             <h2 class="login-title">LOG IN</h2>
-
+<!-- Booking Message -->
+<div v-if="bookingMessage" class="booking-message">
+  <i class="fas fa-info-circle"></i>
+  {{ bookingMessage }}
+</div>
             <!-- ⚠ Error Message -->
             <p v-if="errorMessage" class="login-error-message">
               <i class="fa-solid fa-circle-exclamation"></i> {{ errorMessage }}
@@ -36,7 +40,8 @@
 
               <div class="form-group floating-label-group">
                 <input ref="passwordInput" type="password" v-model="form.password" id="password" required
-                  autocomplete="off" placeholder=" " :class="{ 'input-error': passwordError }" />
+                  autocomplete="off" placeholder=" " :class="{ 'input-error': passwordError }" @keydown="preventSpaces"
+                  @input="removeSpaces" />
                 <label for="password">Password</label>
                 <i class="toggle-password fas" :class="passwordVisible ? 'fa-eye-slash' : 'fa-eye'"
                   @click="togglePasswordVisibility" />
@@ -84,6 +89,7 @@
 
 <script>
 import axios from 'axios';
+import { startTokenExpirationTimer } from '@/utils/auth';
 import Navbar from '@/components/landing_page/Navbar.vue';
 import Footer from '@/components/landing_page/Footer.vue';
 
@@ -96,16 +102,11 @@ export default {
   beforeRouteEnter(to, from, next) {
     const token = localStorage.getItem('authToken');
     const userStr = localStorage.getItem('user');
-    
+
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr);
-        const redirects = {
-          'pet_owner': '/pet-owner/home',
-          'staff': '/staff/home',
-          'owner': '/owner/home'
-        };
-        next(redirects[user.role] || '/');
+        next('/home');
       } catch (error) {
         next();
       }
@@ -113,6 +114,7 @@ export default {
       next();
     }
   },
+
   data() {
     return {
       form: {
@@ -127,20 +129,47 @@ export default {
       passwordVisible: false,
       isVisible: false,
       observer: null,
-      forceLoading: false
+      forceLoading: false,
+      logoUrl: '/logo.png',
+      shopName: "Mimi's Pet Grooming",
+      bookingMessage: ''
     }
   },
-  mounted() {
-  // Don't clear auth data on mount
-  this.setupObserver();
-  this.checkUrlForToken();
-},
+  async mounted() {
+    this.setupObserver();
+    this.checkUrlForToken();
+    await this.fetchContactInfo();
+    this.bookingMessage = this.$route.query.message || '';
+  },
   beforeUnmount() {
     if (this.observer) {
       this.observer.disconnect();
     }
   },
   methods: {
+    async fetchContactInfo() {
+      try {
+        const response = await axios.get('http://localhost:3000/api/contact-info');
+        if (response.data.success && response.data.data) {
+          if (response.data.data.logo_url) {
+            this.logoUrl = this.getLogoUrl(response.data.data.logo_url);
+          }
+          if (response.data.data.shop_name) {
+            this.shopName = response.data.data.shop_name;
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching contact info:', error);
+      }
+    },
+
+    getLogoUrl(logoPath) {
+  if (!logoPath) return '/logo.png';
+  // Remove leading slash if present to avoid double slashes
+  const cleanPath = logoPath.startsWith('/') ? logoPath.slice(1) : logoPath;
+  return logoPath.startsWith('http') ? logoPath : `http://localhost:3000/${cleanPath}`;
+},
+
     setupObserver() {
       this.observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -154,6 +183,15 @@ export default {
         rootMargin: '0px 0px -100px 0px'
       });
       this.observer.observe(this.$refs.loginCard);
+    },
+    preventSpaces(event) {
+      if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+      }
+    },
+
+    removeSpaces() {
+      this.form.password = this.form.password.replace(/\s/g, '');
     },
     animationStyle(delayIndex) {
       const baseDelay = 0.2;
@@ -178,35 +216,27 @@ export default {
         localStorage.setItem('user', user);
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-        // Clean the URL
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     },
     async checkLoggedIn() {
-  const token = localStorage.getItem('authToken');
-  if (!token) return;
+      const token = localStorage.getItem('authToken');
+      if (!token) return;
 
-  axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-  try {
-    const response = await axios.get('http://localhost:3000/auth/me');
-    if (response.data.user) {
-      const user = response.data.user;
-      localStorage.setItem('user', JSON.stringify(user));
-
-      const redirects = {
-        'pet_owner': '/pet-owner/home',
-        'staff': '/staff/home',
-        'owner': '/owner/home'
-      };
-      this.$router.push(redirects[user.role] || '/');
-    }
-  } catch (error) {
-    console.warn('Token invalid or expired, clearing auth.');
-    this.clearAuthData();
-  }
-}
-    ,
+      try {
+        const response = await axios.get('http://localhost:3000/auth/me');
+        if (response.data.user) {
+          const user = response.data.user;
+          localStorage.setItem('user', JSON.stringify(user));
+          this.$router.push('/home');
+        }
+      } catch (error) {
+        console.warn('Token invalid or expired, clearing auth.');
+        this.clearAuthData();
+      }
+    },
     handleGoogleLogin() {
       if (window.google) {
         this.initializeGoogleAuth();
@@ -220,7 +250,6 @@ export default {
       }
     },
 
-    // Update the initializeGoogleAuth method in Login.vue
     initializeGoogleAuth() {
       try {
         const client = google.accounts.oauth2.initTokenClient({
@@ -237,7 +266,7 @@ export default {
               const res = await axios.post(
                 `${import.meta.env.VITE_API_BASE_URL}/auth/google`,
                 { access_token: response.access_token },
-                { withCredentials: true }  // Add this
+                { withCredentials: true }
               );
 
               if (res.data.token && res.data.user) {
@@ -259,13 +288,11 @@ export default {
       }
     },
     async handleLogin(event) {
-      // Double protection against default behavior
       if (event) {
         event.preventDefault();
         event.stopPropagation();
       }
 
-      // Guard against duplicate submissions
       if (this.isLoading || this.forceLoading) {
         return false;
       }
@@ -279,7 +306,7 @@ export default {
       try {
         const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/auth/login`, this.form, {
           validateStatus: function (status) {
-            return status < 500; // Reject only if status is 500 or higher
+            return status < 500;
           }
         });
 
@@ -297,7 +324,6 @@ export default {
 
         this.handleLoginError(error);
 
-        // Focus on the first error field
         if (this.emailError) {
           this.$nextTick(() => {
             document.getElementById('email')?.focus();
@@ -312,12 +338,11 @@ export default {
         this.forceLoading = false;
       }
 
-      return false; // Additional protection
-    }
-    ,
+      return false;
+    },
     handleAuthSuccess(token, user) {
   console.log('Raw user data from backend:', user);
-  
+
   if (!user.role) {
     console.warn('No role received from backend!');
     user.role = 'pet_owner';
@@ -328,27 +353,35 @@ export default {
   localStorage.setItem('userRole', user.role);
   axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-  // Navigate and clear history
-  const path = this.getRedirectPath(user.role);
-  this.$router.replace(path).then(() => {
-    // Clear forward/back history
-    window.history.pushState(null, '', path);
-    
-    // Prevent back button
-    window.onpopstate = function() {
+  // Start the expiration timer
+  startTokenExpirationTimer();
+
+  // Check if there's a redirect with serviceId (from booking)
+  const redirect = this.$route.query.redirect;
+  const serviceId = this.$route.query.serviceId;
+
+  if (redirect && serviceId) {
+    this.$router.replace({ 
+      path: redirect, 
+      query: { serviceId: serviceId } 
+    });
+  } else if (redirect) {
+    this.$router.replace(redirect);
+  } else {
+    const path = this.getRedirectPath(user.role);
+    this.$router.replace(path).then(() => {
       window.history.pushState(null, '', path);
-    };
-  });
+      window.onpopstate = function () {
+        window.history.pushState(null, '', path);
+      };
+    });
+  }
 },
 
-getRedirectPath(role) {
-  const routes = {
-    'pet_owner': '/pet-owner/home',
-    'staff': '/staff/home',
-    'owner': '/owner/home'
-  };
-  return routes[role] || '/';
-},
+    getRedirectPath(role) {
+      return '/home';
+    },
+
     handleLoginError(error) {
       const msg = error.response?.data?.message?.toLowerCase() || '';
 
@@ -367,7 +400,7 @@ getRedirectPath(role) {
     clearAuthData() {
       localStorage.removeItem('authToken');
       localStorage.removeItem('user');
-      localStorage.removeItem('userRole'); // <- Add this
+      localStorage.removeItem('userRole');
       delete axios.defaults.headers.common['Authorization'];
     }
   }
@@ -375,5 +408,5 @@ getRedirectPath(role) {
 </script>
 
 <style scoped>
-@import "@/assets/css/landing_page/login.css";
+@import "@/assets/css/landing_page/views/login.css";
 </style>

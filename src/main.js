@@ -4,26 +4,33 @@ import App from './App.vue'
 import '@fortawesome/fontawesome-free/css/all.min.css'
 import router from './router'
 import axios from 'axios'   
-import { refreshAuthToken } from './utils/auth';
+import VCalendar from 'v-calendar'
+import 'v-calendar/style.css'
+// ADD THIS:
+import { startTokenExpirationTimer, stopTokenExpirationTimer } from './utils/auth'
         
 axios.interceptors.response.use(
     response => response,
     async error => {
-      const originalRequest = error.config;
-      
-      if (error.response.status === 401 && !originalRequest._retry) {
-        originalRequest._retry = true;
+      if (error.response?.status === 401) {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('user');
+        stopTokenExpirationTimer(); // Stop timer on logout
         
-        const newToken = await refreshAuthToken();
-        if (newToken) {
-          originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
-          return axios(originalRequest);
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
         }
       }
       
       return Promise.reject(error);
     }
-  );
+);
+
 axios.defaults.withCredentials = true 
 
-createApp(App).use(router).mount('#app')
+// START TIMER IF USER IS LOGGED IN
+if (localStorage.getItem('authToken')) {
+  startTokenExpirationTimer();
+}
+
+createApp(App).use(router).use(VCalendar, {}).mount('#app')

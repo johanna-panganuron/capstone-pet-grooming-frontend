@@ -8,19 +8,13 @@
           <button class="close-btn" @click="closeModal">&times;</button>
         </div>
 
-        <form @submit.prevent="handleSubmit" class="modal-form">
+        <form @submit.prevent="handleSubmit" class="modal-form" id="pet-form">
           <!-- Two Column Layout -->
           <div class="form-grid">
             <!-- Row 1 -->
             <div class="form-group">
               <label class="section-title">Pet Name</label>
-              <input 
-                type="text" 
-                v-model="formData.name" 
-                required
-                placeholder="Lily"
-                class="form-input"
-              >
+              <input type="text" v-model="formData.name" required placeholder="Lily" class="form-input">
             </div>
             <div class="form-group">
               <label class="section-title">Pet Type</label>
@@ -28,38 +22,24 @@
                 <option value="" disabled>Select pet type</option>
                 <option value="dog">Dog</option>
                 <option value="cat">Cat</option>
-               
+
               </select>
             </div>
 
             <!-- Row 2 -->
             <div class="form-group">
               <label class="section-title">Breed</label>
-              <input 
-                type="text" 
-                v-model="formData.breed"
-                placeholder="Ragdoll"
-                class="form-input"
-              >
+              <input type="text" v-model="formData.breed" placeholder="Ragdoll" class="form-input">
             </div>
             <div class="form-group">
               <label class="section-title">Gender</label>
               <div class="radio-row">
                 <label class="radio-option">
-                  <input 
-                    type="radio" 
-                    v-model="formData.gender" 
-                    value="female"
-                    required
-                  >
+                  <input type="radio" v-model="formData.gender" value="female" required>
                   <span>Female</span>
                 </label>
                 <label class="radio-option">
-                  <input 
-                    type="radio" 
-                    v-model="formData.gender" 
-                    value="male"
-                  >
+                  <input type="radio" v-model="formData.gender" value="male">
                   <span>Male</span>
                 </label>
               </div>
@@ -68,46 +48,23 @@
             <!-- Row 3 -->
             <div class="form-group">
               <label class="section-title">Date of Birth</label>
-              <input 
-                type="date" 
-                v-model="formData.birthDate"
-                required
-                class="form-input"
-                @change="calculateAge"
-              >
+              <input type="date" v-model="formData.birthDate" required class="form-input" :max="today"
+                @change="calculateAge">
             </div>
             <div class="form-group">
               <label class="section-title">Age</label>
-              <input 
-                type="text" 
-                :value="calculatedAge"
-                readonly
-                class="form-input"
-              >
+              <input type="text" :value="calculatedAge" disabled class="form-input">
             </div>
 
             <!-- Row 4 -->
             <div class="form-group">
               <label class="section-title">Weight (kg)</label>
-              <input 
-                type="number" 
-                v-model="formData.weight"
-                min="0"
-                step="0.1"
-                placeholder="12"
-                required
-                class="form-input"
-                @input="calculateSize"
-              >
+              <input type="number" v-model="formData.weight" min="0" step="0.1" placeholder="12" required
+                class="form-input" @input="calculateSize">
             </div>
             <div class="form-group">
               <label class="section-title">Size</label>
-              <input 
-                type="text" 
-                :value="calculatedSize"
-                readonly
-                class="form-input"
-              >
+              <input type="text" :value="calculatedSize" disabled class="form-input">
               <div class="size-guide-container">
                 <a href="#" @click.prevent="showSizeGuide = true" class="size-guide-link">
                   Size Guide <i class="fa-solid fa-circle-question"></i>
@@ -127,26 +84,21 @@
                 <i class="fas fa-camera"></i>
                 <p>Choose a pet picture</p>
               </div>
-              <input 
-                type="file" 
-                ref="photoInput"
-                accept="image/*"
-                @change="handleFileUpload"
-                style="display: none"
-              >
+              <input type="file" ref="photoInput" accept="image/*" @change="handleFileUpload" style="display: none">
             </div>
           </div>
 
-          <!-- Form Actions -->
-          <div class="form-actions">
-            <button type="button" class="cancel-btn" @click="closeModal">
-              Cancel
-            </button>
-            <button type="submit" class="submit-btn" :disabled="isSubmitting">
-              + Add Pet
-            </button>
-          </div>
+
         </form>
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button type="button" class="cancel-btn" @click="closeModal">
+            Cancel
+          </button>
+          <button type="submit" form="pet-form" class="submit-btn" :disabled="isSubmitting">
+            + Add Pet
+          </button>
+        </div>
       </div>
     </div>
   </transition> <!-- END OF MAIN MODAL TRANSITION -->
@@ -168,12 +120,30 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>≤ 3</td><td>XS</td></tr>
-              <tr><td>3-5</td><td>SMALL</td></tr>
-              <tr><td>5-10</td><td>MEDIUM</td></tr>
-              <tr><td>10-20</td><td>LARGE</td></tr>
-              <tr><td>20-30</td><td>XL</td></tr>
-              <tr><td>30+</td><td>XXL</td></tr>
+              <tr>
+                <td>≤ 3</td>
+                <td>XS</td>
+              </tr>
+              <tr>
+                <td>3-5</td>
+                <td>SMALL</td>
+              </tr>
+              <tr>
+                <td>5-10</td>
+                <td>MEDIUM</td>
+              </tr>
+              <tr>
+                <td>10-20</td>
+                <td>LARGE</td>
+              </tr>
+              <tr>
+                <td>20-30</td>
+                <td>XL</td>
+              </tr>
+              <tr>
+                <td>30+</td>
+                <td>XXL</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -188,6 +158,7 @@ export default {
   props: {
     show: Boolean
   },
+  emits: ['close', 'add-pet'],
   data() {
     return {
       formData: {
@@ -203,7 +174,8 @@ export default {
       isSubmitting: false,
       calculatedSize: '',
       calculatedAge: '',
-      showSizeGuide: false
+      showSizeGuide: false,
+      today: new Date().toISOString().split('T')[0]
     }
   },
   watch: {
@@ -253,7 +225,7 @@ export default {
         this.calculatedSize = '';
         return;
       }
-      
+
       const weight = parseFloat(this.formData.weight);
       if (weight <= 3) this.calculatedSize = 'XS';
       else if (weight <= 5) this.calculatedSize = 'SMALL';
@@ -267,22 +239,22 @@ export default {
         this.calculatedAge = '';
         return;
       }
-      
+
       const today = new Date();
       const birthDate = new Date(this.formData.birthDate);
-      
+
       let years = today.getFullYear() - birthDate.getFullYear();
       let months = today.getMonth() - birthDate.getMonth();
-      
+
       if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
         years--;
         months += 12;
       }
-      
+
       if (months > 0 && today.getDate() < birthDate.getDate()) {
         months--;
       }
-      
+
       if (years > 0) {
         if (months > 0) {
           this.calculatedAge = `${years} year${years > 1 ? 's' : ''} and ${months} month${months > 1 ? 's' : ''}`;
@@ -292,11 +264,11 @@ export default {
       } else {
         let totalMonths = (today.getFullYear() - birthDate.getFullYear()) * 12;
         totalMonths += today.getMonth() - birthDate.getMonth();
-        
+
         if (today.getDate() < birthDate.getDate()) {
           totalMonths--;
         }
-        
+
         if (totalMonths === 0) {
           const days = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
           this.calculatedAge = `${days} day${days !== 1 ? 's' : ''} old`;
@@ -307,7 +279,7 @@ export default {
     },
     async handleSubmit() {
       this.isSubmitting = true;
-      
+
       try {
         const formData = new FormData();
         formData.append('name', this.formData.name);
@@ -318,7 +290,7 @@ export default {
         formData.append('birthDate', this.formData.birthDate);
         formData.append('size', this.calculatedSize);
         formData.append('age', this.calculatedAge);
-        
+
         if (this.formData.photo) {
           formData.append('photo', this.formData.photo);
         }
@@ -328,7 +300,9 @@ export default {
           throw new Error('Authentication token missing');
         }
 
-        const response = await fetch('http://localhost:3000/api/pets', {
+        // const response = await fetch('http://localhost:3000/api/pets', {
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/pets`, {
+
           method: 'POST',
           body: formData,
           headers: {
@@ -350,7 +324,7 @@ export default {
           age: this.calculatedAge,
           photo_url: data.photoUrl || null
         });
-        
+
         this.closeModal();
       } catch (error) {
         console.error('Error adding pet:', error);
@@ -366,5 +340,5 @@ export default {
 }
 </script>
 <style scoped>
-@import "@/assets/css/pet-owner/add-edit-pet.css";  
+@import "@/assets/css/pet_owner/components/add-edit-pet.css";
 </style>

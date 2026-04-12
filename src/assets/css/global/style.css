@@ -4,7 +4,7 @@
   --primary-light: #f5f0f7;
   --primary-dark: #4a2a52;
   --primary-accent: #7d4a85;
-  --yellow: yellow;
+  --yellow: #FFF054;
   --secondary: #f8f9fa;
   --dark: #343a40;
   --light: #f8f9fa;
@@ -31,7 +31,7 @@ html {
 body {
   background-color: #fff;
   color: #333;
-  line-height: 1.6;
+  /* line-height: 1.6; */
 }
 
 .container {
@@ -60,8 +60,8 @@ body {
 
 .section-title {
   text-align: center;
-  margin: 0; 
-  font-size: 2.5rem;
+  margin: 20px 0; 
+  font-size: 2.2rem;
   color: var(--dark);
 }
 

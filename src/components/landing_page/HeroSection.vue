@@ -5,7 +5,7 @@
       <div class="hero-content" ref="heroContent">
         <h1>{{ shopName }}</h1>
         <p>{{ shopDescription }}</p>
-        <router-link to="/#services" class="btn">Our Services</router-link>
+        <router-link to="/grooming-services" class="btn">Our Services</router-link>
       </div>
     </div>
   </section>
@@ -49,16 +49,10 @@ export default {
           if (contactInfo.description) {
             this.shopDescription = contactInfo.description;
           }
-          
-          console.log('✅ Contact info loaded:', {
-            shop_name: contactInfo.shop_name,
-            description: contactInfo.description
-          });
-        } else {
-          console.log('ℹ️ No contact info found, using default values');
-        }
+                
+        } 
       } catch (error) {
-        console.error('❌ Error fetching contact information:', error);
+        console.error('Error fetching contact information:', error);
         // Keep default values if API fails
       } finally {
         this.loading = false;
@@ -87,91 +81,5 @@ export default {
 </script>
 
 <style scoped>
-.hero {
-  position: relative;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  text-align: center;
-  color: #fff;
-  padding-top: 80px;
-  overflow: hidden;
-}
-
-.bg-parallax {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('/bg4.webp');
-  background-size: cover;
-  background-position: center;
-  will-change: transform;
-  z-index: -1;
-}
-
-.container {
-  position: relative;
-  width: 100%;
-}
-
-.hero-content {
-  max-width: 800px;
-  margin: 0 auto;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: all 0.8s ease-out;
-}
-
-.hero-content.animate {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.hero h1 {
-  font-size: 2.9rem;
-  margin-bottom: 20px;
-  font-weight: 700;
-}
-
-.hero p {
-  font-size: 1.1rem;
-  margin-bottom: 30px;
-}
-
-.btn {
-  color: var(--primary);
-  background-color: #fff;
-  font-weight: 550;
-  transition: all 0.3s ease;
-}
-
-.btn:hover {
-  color: #fff;
-  background-color: var(--primary);
-}
-
-.hero-content.animate h1 {
-  animation: fadeInUp 0.8s ease-out;
-}
-
-.hero-content.animate p {
-  animation: fadeInUp 0.8s ease-out 0.2s forwards;
-}
-
-.hero-content.animate .btn {
-  animation: fadeInUp 0.8s ease-out 0.4s forwards;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+@import "@/assets/css/landing_page/components/hero-section.css";
 </style>

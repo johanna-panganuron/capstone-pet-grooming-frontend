@@ -4,9 +4,9 @@
     <div class="login-outer">
       <div class="login-card" ref="loginCard">
         <div class="login-left" :style="animationStyle(0)">
-          <img src="/logo.png" alt="Mimi's Pet Grooming Logo" class="login-logo" />
+          <img :src="logoUrl" alt="Pet Grooming Logo" class="login-logo" />
           <h1 class="welcome-title">
-            <i class="fa-solid fa-hand-wave"></i> Join Mimi's Pet Grooming!
+            <i class="fa-solid fa-hand-wave"></i> Join {{ shopName }}!
           </h1>
           <p class="welcome-desc">
             Create an account to manage your pet's grooming appointments, track visit history,
@@ -108,7 +108,7 @@
                     <div class="input-with-icon">
                       <input ref="passwordInput" :type="passwordVisible ? 'text' : 'password'" v-model="form.password"
                         id="password" required autocomplete="off" placeholder=" "
-                        :class="{ 'input-error': passwordErrorMessage }" />
+                        :class="{ 'input-error': passwordErrorMessage }" @keydown="preventSpaces" @input="removeSpaces" />
                       <label for="password">Password</label>
                       <i class="toggle-password fas" :class="passwordVisible ? 'fa-eye-slash' : 'fa-eye'"
                         @click="togglePasswordVisibility" />
@@ -165,19 +165,11 @@
 
                 <form @submit.prevent="handleStep">
                   <div class="verification-inputs">
-  <input 
-    v-for="(digit, index) in 6" 
-    :key="index" 
-    :ref="`code${index}`"
-    type="text" 
-    inputmode="numeric" 
-    pattern="[0-9]*"
-    maxlength="1" 
-    v-model="verificationDigits[index]" 
-    @input="moveToNext(index, $event)"
-    @keydown="handleKeyDown(index, $event)"
-    required 
-  />
+  <input v-for="(digit, index) in 6" :key="index" :ref="`code${index}`" type="text" inputmode="numeric"
+    pattern="[0-9]*" maxlength="1" v-model="verificationDigits[index]"
+    @input="moveToNext(index, $event)" @keydown="handleKeyDown(index, $event)" 
+    :class="{ 'input-error': verificationError }"
+    required />
 </div>
 
                   <button type="submit" class="login-btn" :disabled="isLoading">
@@ -187,15 +179,14 @@
                 </form>
 
                 <div class="resend-section">
-                  <p v-if="resendDisabled" class="countdown-text">
-                    You can resend the code in {{ minutesLeft }}:{{ secondsLeft.toString().padStart(2, '0') }}
-                  </p>
-                  <p v-else>
-                    Didn’t receive the code?
-                    <button class="resend-btn" @click="resendCode">Resend Code</button>
-                  </p>
-
-                </div>
+  <p v-if="resendDisabled" class="countdown-text">
+    You can resend the code in <strong>{{ secondsLeft }}</strong> seconds
+  </p>
+  <p v-else>
+    Didn't receive the code?
+    <button class="resend-btn" @click="resendCode">Resend Code</button>
+  </p>
+</div>
               </template>
 
             </div>
@@ -207,37 +198,12 @@
 
     <!-- Policy Modals here -->
     <PolicyModal :visible="showPrivacy" title="Privacy Policy" @close="showPrivacy = false">
-      <p>At Mimi's Pet Grooming, we value your privacy and are committed to protecting your personal information.</p>
-      <p><strong>What We Collect:</strong> We may collect your name, contact number, email address, and your pet’s
-        information to schedule appointments and provide our services.</p>
-      <p><strong>How We Use It:</strong> Your data is used to manage bookings, send appointment reminders, communicate
-        promotions, and improve our services. We do not sell or share your personal information with third parties except
-        as necessary to provide our service or as required by law.</p>
-      <p><strong>Data Security:</strong> We implement industry-standard security measures to keep your data safe. However,
-        no system is 100% secure, so please use strong passwords and protect your account credentials.</p>
-      <p><strong>Your Rights:</strong> You may request to view, update, or delete your information at any time by
-        contacting us.</p>
-      <p>If you have any questions about this Privacy Policy, please contact us at mimispetcorner@gmail.com or visit our
-        shop.</p>
-    </PolicyModal>
+  <p style="white-space: pre-wrap;">{{ privacyPolicy }}</p>
+</PolicyModal>
 
-    <PolicyModal :visible="showTerms" title="Terms of Service" @close="showTerms = false">
-      <p>Welcome to Mimi's Pet Grooming! By creating an account and using our services, you agree to these Terms of
-        Service.</p>
-      <p><strong>Services:</strong> We offer pet grooming appointments, reminders, and promotions through our online
-        platform.</p>
-      <p><strong>Account Responsibility:</strong> You agree to provide accurate information and keep your login
-        credentials secure. You are responsible for all activity on your account.</p>
-      <p><strong>Appointments:</strong> Please arrive on time for appointments. Cancellations or changes should be made at
-        least 24 hours in advance when possible.</p>
-      <p><strong>Payment:</strong> Prices for grooming services will be provided at booking. Payment is due upon
-        completion of services.</p>
-      <p><strong>Liability:</strong> While we take utmost care with every pet, Mimi's Pet Grooming is not responsible for
-        pre-existing health conditions or injuries unrelated to our services.</p>
-      <p><strong>Changes to Terms:</strong> We may update these Terms at any time. Continued use of the platform indicates
-        acceptance of the new Terms.</p>
-      <p>If you have any questions about these Terms, please contact us at mimispetcorner@gmail.com or visit our shop.</p>
-    </PolicyModal>
+<PolicyModal :visible="showTerms" title="Terms of Service" @close="showTerms = false">
+  <p style="white-space: pre-wrap;">{{ termsOfService }}</p>
+</PolicyModal>
 
     <Footer />
   </div>
@@ -276,22 +242,65 @@ export default {
       showPrivacy: false,
       showTerms: false,
       showEmailForm: false,
+      verificationError: false,
       verificationDigits: ['', '', '', '', '', ''],
       resendDisabled: true,
       minutesLeft: 5,
       secondsLeft: 0,
       timerInterval: null,
       googleLoading: false,
-      isNewGoogleUser: false
+      isNewGoogleUser: false,
+      privacyPolicy: '',
+termsOfService: '',
+      logoUrl: '/logo.png',
+      shopName: "Mimi's Pet Grooming"
     };
   },
-  mounted() {
+  async mounted() {
     this.setupObserver();
+    await this.fetchContactInfo();
+    await this.fetchPolicies();
+
   },
   beforeUnmount() {
     if (this.observer) this.observer.disconnect();
   },
   methods: {
+    async fetchContactInfo() {
+      try {
+        const response = await axios.get('http://localhost:3000/api/contact-info');
+        if (response.data.success && response.data.data) {
+          if (response.data.data.logo_url) {
+            this.logoUrl = this.getLogoUrl(response.data.data.logo_url);
+          }
+          if (response.data.data.shop_name) {
+            this.shopName = response.data.data.shop_name;
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching contact info:', error);
+      }
+    },
+    async fetchPolicies() {
+  try {
+    const response = await axios.get('http://localhost:3000/api/contact-info/policies');
+    if (response.data.success && response.data.data) {
+      this.privacyPolicy = response.data.data.privacy_policy || 'Privacy policy not available.';
+      this.termsOfService = response.data.data.terms_of_service || 'Terms of service not available.';
+    }
+  } catch (error) {
+    console.error('Error fetching policies:', error);
+    this.privacyPolicy = 'Privacy policy not available.';
+    this.termsOfService = 'Terms of service not available.';
+  }
+},
+    getLogoUrl(logoPath) {
+  if (!logoPath) return '/logo.png';
+  // Remove leading slash if present to avoid double slashes
+  const cleanPath = logoPath.startsWith('/') ? logoPath.slice(1) : logoPath;
+  return logoPath.startsWith('http') ? logoPath : `http://localhost:3000/${cleanPath}`;
+},
+
     setupObserver() {
       this.observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -306,6 +315,15 @@ export default {
       });
 
       this.observer.observe(this.$refs.loginCard);
+    },
+    preventSpaces(event) {
+      if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+      }
+    },
+
+    removeSpaces() {
+      this.form.password = this.form.password.replace(/\s/g, '');
     },
     animationStyle(delayIndex) {
       const baseDelay = 0.2;
@@ -328,14 +346,12 @@ export default {
     },
     validateForm() {
       let isValid = true;
-      // Reset all error messages
       this.fullNameErrorMessage = '';
       this.contactNoErrorMessage = '';
       this.emailErrorMessage = '';
       this.passwordErrorMessage = '';
       this.errorMessage = '';
 
-      // Validate each field individually
       if (!this.form.fullName.trim()) {
         this.fullNameErrorMessage = 'Full Name is required';
         isValid = false;
@@ -402,137 +418,103 @@ export default {
       });
 
       this.googleLoading = true;
+      console.log('googleLoading set to TRUE');
+
       try {
-        console.log('🔧 Initializing Google OAuth client...');
+        console.log('Initializing Google OAuth client...');
         const client = google.accounts.oauth2.initTokenClient({
           client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
           scope: 'profile email',
           callback: async (response) => {
-            console.log('📨 Google OAuth callback triggered');
-            console.log('Google response:', {
-              hasAccessToken: !!response.access_token,
-              tokenLength: response.access_token?.length,
-              error: response.error
-            });
-
-            if (response.error) {
-              console.log('❌ Google OAuth error:', response.error);
-              this.errorMessage = `Google OAuth error: ${response.error}`;
-              this.googleLoading = false;
-              return;
-            }
+            console.log('Google OAuth callback triggered');
 
             try {
-              console.log('📡 Sending request to backend...');
-              const backendUrl = `${import.meta.env.VITE_API_BASE_URL}/auth/google`;
-              console.log('Backend URL:', backendUrl);
-
-              const requestData = {
-                access_token: response.access_token,
-                is_signup: true
-              };
-              console.log('Request data:', {
-                hasAccessToken: !!requestData.access_token,
-                tokenLength: requestData.access_token?.length,
-                isSignup: requestData.is_signup
-              });
-
-              const res = await axios.post(backendUrl, requestData);
-
-              console.log('✅ Backend response received:', {
-                status: res.status,
-                success: res.data.success,
-                hasToken: !!res.data.token,
-                hasUser: !!res.data.user,
-                userId: res.data.user?.id,
-                userEmail: res.data.user?.email
-              });
-
-              // Check if request was successful
-              if (!res.data.success) {
-                console.log('❌ Backend returned success: false');
-                throw new Error(res.data.message || 'Authentication failed');
+              if (response.error) {
+                console.log('Google OAuth error:', response.error);
+                this.errorMessage = `Google OAuth error: ${response.error}`;
+                this.googleLoading = false;
+                return;
               }
 
-              console.log('💾 Storing auth data in localStorage...');
-              localStorage.setItem('authToken', res.data.token);
-              localStorage.setItem('user', JSON.stringify(res.data.user));
+              console.log('Google response:', {
+                hasAccessToken: !!response.access_token,
+                tokenLength: response.access_token?.length,
+              });
 
-              // Set axios default header
-              axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
-              console.log('✅ Auth data stored and axios header set');
+              try {
+                console.log('Sending request to backend...');
+                const backendUrl = `${import.meta.env.VITE_API_BASE_URL}/auth/google`;
+                console.log('Backend URL:', backendUrl);
 
-              // Show success message
-              Toastify({
-                text: "Google signup successful! Redirecting...",
-                duration: 2000,
-                close: true,
-                gravity: "top",
-                position: "right",
-                backgroundColor: "#4CAF50",
-              }).showToast();
+                const requestData = {
+                  access_token: response.access_token,
+                  is_signup: true
+                };
 
-              // Wait a moment for toast to show
-              setTimeout(() => {
-                // Determine redirect path
-                let redirectPath;
+                const res = await axios.post(backendUrl, requestData);
 
-                if (res.data.user.requires_profile_completion) {
-                  redirectPath = '/complete-profile';
-                } else {
-                  redirectPath = this.getRouteForRole(res.data.user.role);
+                console.log('Backend response received:', {
+                  status: res.status,
+                  success: res.data.success,
+                });
+
+                if (!res.data.success) {
+                  throw new Error(res.data.message || 'Authentication failed');
                 }
 
-                console.log('🔄 Redirecting to:', redirectPath);
+                console.log('Storing auth data...');
+                localStorage.setItem('authToken', res.data.token);
+                localStorage.setItem('user', JSON.stringify(res.data.user));
+                axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
 
-                // Try Vue Router first, then fallback to hard redirect
-                this.$router.push(redirectPath).catch(error => {
-                  console.warn('Vue Router failed, using window.location:', error);
-                  window.location.href = redirectPath;
-                });
-              }, 1000);
+                Toastify({
+                  text: "Google signup successful! Redirecting...",
+                  duration: 2000,
+                  close: true,
+                  gravity: "top",
+                  position: "right",
+                  backgroundColor: "#4CAF50",
+                }).showToast();
 
+                setTimeout(() => {
+                  let redirectPath = res.data.user.requires_profile_completion
+                    ? '/complete-profile'
+                    : this.getRouteForRole(res.data.user.role);
+
+                  console.log('Redirecting to:', redirectPath);
+                  this.$router.push(redirectPath).catch(() => {
+                    window.location.href = redirectPath;
+                  });
+                }, 1000);
+
+              } catch (error) {
+                console.error('Backend error:', error.message);
+
+                let errorMsg = 'Google signup failed. Please try again.';
+                if (error.response?.data?.message) {
+                  errorMsg = error.response.data.message;
+                }
+
+                this.errorMessage = errorMsg;
+                Toastify({
+                  text: errorMsg,
+                  duration: 4000,
+                  close: true,
+                  gravity: "top",
+                  position: "right",
+                  backgroundColor: "#f44336",
+                }).showToast();
+              } finally {
+                this.googleLoading = false;
+                console.log('googleLoading set to FALSE (callback finally)');
+              }
             } catch (error) {
-              console.log('❌ Error in backend communication:');
-              console.log('Error object:', error);
-              console.log('Error message:', error.message);
-
-              if (error.response) {
-                console.log('❌ Backend error response:', {
-                  status: error.response.status,
-                  statusText: error.response.statusText,
-                  data: error.response.data
-                });
-              } else if (error.request) {
-                console.log('❌ Network error - no response received:', error.request);
-              }
-
-              let errorMsg = 'Google signup failed. Please try again.';
-
-              if (error.response?.data?.message) {
-                errorMsg = error.response.data.message;
-              } else if (error.message) {
-                errorMsg = error.message;
-              }
-
-              console.log('📝 Setting error message:', errorMsg);
-              this.errorMessage = errorMsg;
-
-              Toastify({
-                text: errorMsg,
-                duration: 4000,
-                close: true,
-                gravity: "top",
-                position: "right",
-                backgroundColor: "#f44336",
-              }).showToast();
-            } finally {
+              console.error('Callback error:', error);
               this.googleLoading = false;
-              console.log('🏁 Google loading set to false');
             }
           },
           error_callback: (error) => {
-            console.log('❌ Google OAuth error callback:', error);
+            console.log('Google OAuth error callback:', error);
             this.errorMessage = 'Google authentication was cancelled or failed';
             this.googleLoading = false;
 
@@ -547,11 +529,11 @@ export default {
           }
         });
 
-        console.log('🚀 Requesting access token...');
+        console.log('Requesting access token...');
         client.requestAccessToken();
 
       } catch (error) {
-        console.log('❌ Error in initializeGoogleAuth:', error);
+        console.log('Error in initializeGoogleAuth:', error);
         this.errorMessage = 'Failed to initialize Google signup';
         this.googleLoading = false;
 
@@ -564,48 +546,39 @@ export default {
           backgroundColor: "#f44336",
         }).showToast();
       }
-      console.log('=== FRONTEND GOOGLE AUTH DEBUG END ===');
     },
 
     async handleAuthSuccess(token, user) {
       try {
-        // 1. Store auth data
         localStorage.setItem('authToken', token);
         localStorage.setItem('user', JSON.stringify(user));
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-        // 2. Check if user needs to complete profile
         const requiresCompletion = localStorage.getItem('is_new_google_user') === 'true';
         console.log('Requires profile completion:', requiresCompletion);
 
-        // 3. Determine redirect path
         const redirectPath = requiresCompletion
           ? '/complete-profile'
           : this.getRouteForRole(user.role);
 
         console.log('Redirecting to:', redirectPath);
 
-        // 4. Use hard redirect to ensure clean state
         window.location.href = redirectPath;
 
       } catch (error) {
         console.error('Auth success handling failed:', error);
-        // Fallback to home if something goes wrong
         window.location.href = '/';
       }
     },
 
     async handleSignupSuccess(token, user) {
       try {
-        // 1. Store auth data
         localStorage.setItem('authToken', token);
         localStorage.setItem('user', JSON.stringify(user));
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-        // 2. Wait for Vue to update state
         await this.$nextTick();
 
-        // 3. Determine redirect path
         let redirectPath = '/';
         if (this.isNewGoogleUser || !user.contact_number) {
           console.log('Redirecting new user to complete profile');
@@ -615,17 +588,14 @@ export default {
           redirectPath = this.getRouteForRole(user.role);
         }
 
-        // 4. Attempt navigation
         const navigationResult = await this.$router.push(redirectPath);
 
-        // 5. Fallback if navigation fails
         if (navigationResult?.name === 'Error') {
           throw new Error('Navigation failed');
         }
 
       } catch (error) {
         console.error('Router push failed, using hard redirect:', error);
-        // Fallback to hard redirect
         window.location.href = this.isNewGoogleUser
           ? '/complete-profile'
           : this.getRouteForRole(JSON.parse(localStorage.getItem('user')).role);
@@ -642,23 +612,23 @@ export default {
     },
 
     startResendTimer() {
-      this.resendDisabled = true;
-      this.minutesLeft = 5;
-      this.secondsLeft = 0;
-      this.timerInterval = setInterval(() => {
-        if (this.secondsLeft === 0) {
-          if (this.minutesLeft === 0) {
-            clearInterval(this.timerInterval);
-            this.resendDisabled = false;
-          } else {
-            this.minutesLeft--;
-            this.secondsLeft = 59;
-          }
-        } else {
-          this.secondsLeft--;
-        }
-      }, 1000);
-    },
+  this.resendDisabled = true;
+  this.minutesLeft = 0;
+  this.secondsLeft = 30;
+  this.timerInterval = setInterval(() => {
+    if (this.secondsLeft === 0) {
+      if (this.minutesLeft === 0) {
+        clearInterval(this.timerInterval);
+        this.resendDisabled = false;
+      } else {
+        this.minutesLeft--;
+        this.secondsLeft = 59;
+      }
+    } else {
+      this.secondsLeft--;
+    }
+  }, 1000);
+},
 
     resendCode() {
       this.isLoading = true;
@@ -685,28 +655,24 @@ export default {
     },
 
     moveToNext(index, event) {
-  // Only allow digits
-  this.verificationDigits[index] = this.verificationDigits[index].replace(/\D/g, '');
+      this.verificationDigits[index] = this.verificationDigits[index].replace(/\D/g, '');
 
-  // Auto-advance to next input when digit is entered
-  if (this.verificationDigits[index] && index < 5) {
-    const nextInput = this.$refs[`code${index + 1}`];
-    if (nextInput && nextInput[0]) {
-      nextInput[0].focus();
-    }
-  }
-},
+      if (this.verificationDigits[index] && index < 5) {
+        const nextInput = this.$refs[`code${index + 1}`];
+        if (nextInput && nextInput[0]) {
+          nextInput[0].focus();
+        }
+      }
+    },
 
-handleKeyDown(index, event) {
-  // Handle backspace to go to previous input
-  if (event.key === 'Backspace' && !this.verificationDigits[index] && index > 0) {
-    const prevInput = this.$refs[`code${index - 1}`];
-    if (prevInput && prevInput[0]) {
-      prevInput[0].focus();
-    }
-  }
-},
-
+    handleKeyDown(index, event) {
+      if (event.key === 'Backspace' && !this.verificationDigits[index] && index > 0) {
+        const prevInput = this.$refs[`code${index - 1}`];
+        if (prevInput && prevInput[0]) {
+          prevInput[0].focus();
+        }
+      }
+    },
 
     async handleStep() {
       if (this.currentStep === 1) {
@@ -738,44 +704,54 @@ handleKeyDown(index, event) {
         }
 
       } else if (this.currentStep === 2) {
-        this.verificationCode = this.verificationDigits.join('').trim();
-        if (!this.verificationCode || this.verificationCode.length < 6) {
+  this.verificationCode = this.verificationDigits.join('').trim();
+  this.verificationError = false; // Reset error state
+  
+  if (!this.verificationCode || this.verificationCode.length < 6) {
+    this.errorMessage = "Verification code is required.";
+    this.verificationError = true;
+    return;
+  }
+  this.isLoading = true;
 
-          this.errorMessage = "Verification code is required.";
-          return;
-        }
-        this.isLoading = true;
-
-        try {
-          await axios.post('http://localhost:3000/api/auth/signup', {
-            name: this.form.fullName,
-            phone: this.form.contactNo,
-            email: this.form.email,
-            password: this.form.password,
-            code: this.verificationCode
-          });
-          Toastify({
-            text: "Registration successful! Redirecting to login...",
-            duration: 3000,
-            close: true,
-            gravity: "top",
-            position: "right",
-            backgroundColor: "#4CAF50",
-          }).showToast();
-          setTimeout(() => {
-            this.$router.push('/login');
-          }, 3000);
-        } catch (error) {
-          this.errorMessage = "Invalid verification code or registration failed.";
-        } finally {
-          this.isLoading = false;
-        }
+  try {
+    await axios.post('http://localhost:3000/api/auth/signup', {
+      name: this.form.fullName,
+      phone: this.form.contactNo,
+      email: this.form.email,
+      password: this.form.password,
+      code: this.verificationCode
+    });
+    Toastify({
+      text: "Registration successful! Redirecting to login...",
+      duration: 3000,
+      close: true,
+      gravity: "top",
+      position: "right",
+      backgroundColor: "#4CAF50",
+    }).showToast();
+    setTimeout(() => {
+      this.$router.push('/login');
+    }, 3000);
+  } catch (error) {
+    this.errorMessage = "Invalid verification code or registration failed.";
+    this.verificationError = true; // Set error state
+    this.verificationDigits = ['', '', '', '', '', '']; // Clear inputs
+    this.$nextTick(() => {
+      const firstInput = this.$refs['code0'];
+      if (firstInput && firstInput[0]) {
+        firstInput[0].focus();
       }
+    });
+  } finally {
+    this.isLoading = false;
+  }
+}
     }
   }
 };
 </script>
 
 <style scoped>
-@import "@/assets/css/landing_page/signup.css";
+@import "@/assets/css/landing_page/views/sign-up.css";
 </style>

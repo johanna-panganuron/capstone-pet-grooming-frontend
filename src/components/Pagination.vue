@@ -1,4 +1,3 @@
-// src\components\Pagination.vue
 <template>
   <div v-if="totalPages > 1" class="pagination-container">
     <!-- Items count display -->
